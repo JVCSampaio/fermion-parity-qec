@@ -1,0 +1,376 @@
+{
+  "stim_version": "1.16.0",
+  "algebra_certifications": [
+    {
+      "name": "GSE 1-Spin 6x6 Torus (baseline)",
+      "n_modes": 36,
+      "n_qubits": 72,
+      "q_per_mode": 2.0,
+      "k_logical": 35,
+      "avg_w_hop": 3.0,
+      "max_w_hop": 3,
+      "avg_w_V": 2.0,
+      "avg_w_U": null,
+      "max_w_U": null,
+      "avg_w_S_local": 8.0,
+      "max_w_S_local": 8,
+      "det_1q_pct": 100.0,
+      "escaped_1q": [],
+      "d_exact": 2
+    },
+    {
+      "name": "PACF 1-Spin All-XY BW 2x3 (6x6)",
+      "n_modes": 36,
+      "n_qubits": 60,
+      "q_per_mode": 1.6667,
+      "k_logical": 35,
+      "avg_w_hop": 3.4167,
+      "max_w_hop": 5,
+      "avg_w_V": 2.0,
+      "avg_w_U": null,
+      "max_w_U": null,
+      "avg_w_S_local": 8.25,
+      "max_w_S_local": 10,
+      "det_1q_pct": 100.0,
+      "escaped_1q": [],
+      "d_exact": 2
+    },
+    {
+      "name": "PACF 1-Spin All-XY BW 3x3 (6x6)",
+      "n_modes": 36,
+      "n_qubits": 58,
+      "q_per_mode": 1.6111,
+      "k_logical": 35,
+      "avg_w_hop": 3.3333,
+      "max_w_hop": 5,
+      "avg_w_V": 2.0,
+      "avg_w_U": null,
+      "max_w_U": null,
+      "avg_w_S_local": 8.7273,
+      "max_w_S_local": 10,
+      "det_1q_pct": 100.0,
+      "escaped_1q": [],
+      "d_exact": 2
+    },
+    {
+      "name": "GSE Spinful Bilayer 6x6 Torus",
+      "n_modes": 72,
+      "n_qubits": 144,
+      "q_per_mode": 2.0,
+      "k_logical": 70,
+      "avg_w_hop": 3.0,
+      "max_w_hop": 3,
+      "avg_w_V": 2.0,
+      "avg_w_U": 4.0,
+      "max_w_U": 4,
+      "avg_w_S_local": 8.0,
+      "max_w_S_local": 8,
+      "det_1q_pct": 100.0,
+      "escaped_1q": [],
+      "d_exact": 2
+    },
+    {
+      "name": "PACF Bilayer Spin-Shared BW 2x3 (6x6)",
+      "n_modes": 72,
+      "n_qubits": 114,
+      "q_per_mode": 1.5833,
+      "k_logical": 70,
+      "avg_w_hop": 3.4167,
+      "max_w_hop": 5,
+      "avg_w_V": 2.0,
+      "avg_w_U": 2.0,
+      "max_w_U": 2,
+      "avg_w_S_local": 9.2857,
+      "max_w_S_local": 13,
+      "det_1q_pct": 100.0,
+      "escaped_1q": [],
+      "d_exact": 2
+    },
+    {
+      "name": "PACF Bilayer Spin-Shared BW 3x3 (6x6)",
+      "n_modes": 72,
+      "n_qubits": 112,
+      "q_per_mode": 1.5556,
+      "k_logical": 70,
+      "avg_w_hop": 3.3333,
+      "max_w_hop": 5,
+      "avg_w_V": 2.0,
+      "avg_w_U": 2.0,
+      "max_w_U": 2,
+      "avg_w_S_local": 9.5,
+      "max_w_S_local": 19,
+      "det_1q_pct": 100.0,
+      "escaped_1q": [],
+      "d_exact": 2
+    },
+    {
+      "name": "PACF Open Planar Bilayer 2x3 (6x6)",
+      "n_modes": 72,
+      "n_qubits": 108,
+      "q_per_mode": 1.5,
+      "k_logical": 72,
+      "avg_w_hop": 3.2333,
+      "max_w_hop": 5,
+      "avg_w_V": 2.0,
+      "avg_w_U": 2.0,
+      "max_w_U": 2,
+      "avg_w_S_local": 8.4444,
+      "max_w_S_local": 15,
+      "det_1q_pct": 100.0,
+      "escaped_1q": [],
+      "d_exact": 2
+    }
+  ],
+  "zero_hook_memory_dem": [
+    {
+      "label": "PACF 1-Spin 4x4 Z-Tetromino (Zero-Hook)",
+      "n_qubits": 28,
+      "w1_dem_hooks_Z": 0,
+      "w1_dem_hooks_X": 0,
+      "d_circ_certified": 2,
+      "points": {
+        "2e-04": {
+          "p_L": 0.0,
+          "acc_pct": 96.57,
+          "fails_Z": 0,
+          "fails_X": 0,
+          "shots_per_sector": 50000
+        },
+        "5e-04": {
+          "p_L": 0.0,
+          "acc_pct": 91.57,
+          "fails_Z": 0,
+          "fails_X": 0,
+          "shots_per_sector": 50000
+        },
+        "1e-03": {
+          "p_L": 0.0,
+          "acc_pct": 83.86,
+          "fails_Z": 0,
+          "fails_X": 0,
+          "shots_per_sector": 50000
+        }
+      }
+    },
+    {
+      "label": "GSE 1-Spin 6x6 Torus (baseline)",
+      "n_qubits": 72,
+      "w1_dem_hooks_Z": 0,
+      "w1_dem_hooks_X": 0,
+      "d_circ_certified": 2,
+      "points": {
+        "2e-04": {
+          "p_L": 0.0,
+          "acc_pct": 90.66,
+          "fails_Z": 0,
+          "fails_X": 0,
+          "shots_per_sector": 50000
+        },
+        "5e-04": {
+          "p_L": 2.6e-05,
+          "acc_pct": 78.3,
+          "fails_Z": 1,
+          "fails_X": 0,
+          "shots_per_sector": 50000
+        },
+        "1e-03": {
+          "p_L": 6.5e-05,
+          "acc_pct": 61.12,
+          "fails_Z": 1,
+          "fails_X": 1,
+          "shots_per_sector": 50000
+        }
+      }
+    },
+    {
+      "label": "PACF 1-Spin 6x6 BW 3x3 (Zero-Hook)",
+      "n_qubits": 58,
+      "w1_dem_hooks_Z": 0,
+      "w1_dem_hooks_X": 0,
+      "d_circ_certified": 2,
+      "points": {
+        "2e-04": {
+          "p_L": 0.0,
+          "acc_pct": 93.46,
+          "fails_Z": 0,
+          "fails_X": 0,
+          "shots_per_sector": 50000
+        },
+        "5e-04": {
+          "p_L": 0.0,
+          "acc_pct": 84.52,
+          "fails_Z": 0,
+          "fails_X": 0,
+          "shots_per_sector": 50000
+        },
+        "1e-03": {
+          "p_L": 0.000112,
+          "acc_pct": 71.43,
+          "fails_Z": 3,
+          "fails_X": 1,
+          "shots_per_sector": 50000
+        }
+      }
+    },
+    {
+      "label": "PACF Bilayer 6x6 BW 3x3 (Zero-Hook)",
+      "n_qubits": 112,
+      "w1_dem_hooks_Z": 0,
+      "w1_dem_hooks_X": 0,
+      "d_circ_certified": 2,
+      "points": {
+        "2e-04": {
+          "p_L": 0.0,
+          "acc_pct": 87.86,
+          "fails_Z": 0,
+          "fails_X": 0,
+          "shots_per_sector": 50000
+        },
+        "5e-04": {
+          "p_L": 0.000138,
+          "acc_pct": 72.3,
+          "fails_Z": 4,
+          "fails_X": 1,
+          "shots_per_sector": 50000
+        },
+        "1e-03": {
+          "p_L": 0.000383,
+          "acc_pct": 52.25,
+          "fails_Z": 9,
+          "fails_X": 1,
+          "shots_per_sector": 50000
+        }
+      }
+    }
+  ],
+  "spinful_hubbard_torus_6x6": [
+    {
+      "label": "GSE Bilayer 6x6 Torus (baseline)",
+      "n_modes": 72,
+      "n_qubits": 144,
+      "q_per_so": 2.0,
+      "w_U": 4,
+      "cnot_trotter": 1512,
+      "cnot_syndrome": 560,
+      "cnot_total": 2072,
+      "shots_per_sector": 25000,
+      "points": {
+        "1e-04": {
+          "p_L": 0.03749,
+          "acc_pct": 79.59
+        },
+        "5e-04": {
+          "p_L": 0.18312,
+          "acc_pct": 31.91
+        },
+        "1e-03": {
+          "p_L": 0.36522,
+          "acc_pct": 10.2
+        }
+      }
+    },
+    {
+      "label": "PACF Bilayer 6x6 BW 2x3 (Zero-Hook)",
+      "n_modes": 72,
+      "n_qubits": 114,
+      "q_per_so": 1.5833,
+      "w_U": 2,
+      "cnot_trotter": 1608,
+      "cnot_syndrome": 390,
+      "cnot_total": 1998,
+      "shots_per_sector": 25000,
+      "points": {
+        "1e-04": {
+          "p_L": 0.02763,
+          "acc_pct": 80.05
+        },
+        "5e-04": {
+          "p_L": 0.12544,
+          "acc_pct": 33.73
+        },
+        "1e-03": {
+          "p_L": 0.26991,
+          "acc_pct": 11.4
+        }
+      }
+    },
+    {
+      "label": "PACF Bilayer 6x6 BW 3x3 (Zero-Hook)",
+      "n_modes": 72,
+      "n_qubits": 112,
+      "q_per_so": 1.5556,
+      "w_U": 2,
+      "cnot_trotter": 1560,
+      "cnot_syndrome": 380,
+      "cnot_total": 1940,
+      "shots_per_sector": 25000,
+      "points": {
+        "1e-04": {
+          "p_L": 0.0295,
+          "acc_pct": 80.96
+        },
+        "5e-04": {
+          "p_L": 0.14044,
+          "acc_pct": 35.09
+        },
+        "1e-03": {
+          "p_L": 0.30357,
+          "acc_pct": 12.45
+        }
+      }
+    }
+  ],
+  "spinful_hubbard_open_planar_6x6": [
+    {
+      "label": "Open Planar GSE Bilayer 6x6",
+      "n_modes": 72,
+      "n_qubits": 144,
+      "q_per_so": 2.0,
+      "w_U": 4,
+      "cnot_trotter": 1320,
+      "cnot_syndrome": 400,
+      "cnot_total": 1720,
+      "shots_per_sector": 25000,
+      "points": {
+        "1e-04": {
+          "p_L": 0.05242,
+          "acc_pct": 84.08
+        },
+        "5e-04": {
+          "p_L": 0.25339,
+          "acc_pct": 41.88
+        },
+        "1e-03": {
+          "p_L": 0.45553,
+          "acc_pct": 17.76
+        }
+      }
+    },
+    {
+      "label": "Open Planar PACF Bilayer 2x3 (6x6)",
+      "n_modes": 72,
+      "n_qubits": 108,
+      "q_per_so": 1.5,
+      "w_U": 2,
+      "cnot_trotter": 1288,
+      "cnot_syndrome": 304,
+      "cnot_total": 1592,
+      "shots_per_sector": 25000,
+      "points": {
+        "1e-04": {
+          "p_L": 0.02694,
+          "acc_pct": 83.89
+        },
+        "5e-04": {
+          "p_L": 0.13008,
+          "acc_pct": 42.22
+        },
+        "1e-03": {
+          "p_L": 0.25975,
+          "acc_pct": 17.79
+        }
+      }
+    }
+  ],
+  "elapsed_seconds": 105.47
+}

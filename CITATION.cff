@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software or the PACF (d=2) encodings in your research, please cite it as below."
+title: "Compact Parity-Augmented Fermionic Encodings with Circuit-Level Error Detection"
+type: software
+authors:
+  - family-names: "Sampaio"
+    given-names: "João Vitor"
+repository-code: "https://github.com/JVCSampaio/fermion-parity-qec"
+license: MIT
+year: 2026
+keywords:
+  - quantum error correction
+  - fermionic encodings
+  - Fermi-Hubbard model
+  - quantum simulation
+  - Stim
