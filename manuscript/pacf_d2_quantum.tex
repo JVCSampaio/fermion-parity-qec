@@ -26,7 +26,7 @@
 \maketitle
 
 \begin{abstract}
-Simulating the two-dimensional spinful Fermi--Hubbard model on early fault-tolerant quantum processors requires co-designing fermionic encodings and error protection to simultaneously minimize physical qubit density, interaction Pauli weight, stabilizer overhead, and circuit-level error rates. The Derby--Klassen compact encoding achieves $1.500$ qubits per spin-orbital and weight-$2$ on-site Hubbard-$U$ interactions, but has code distance $d=1$ due to undetectable single-qubit $Z$ vertex errors. Conversely, the Generalized Superfast Encoding (GSE) on a square lattice provides local $d=2$ error detection at $2.000$ qubits per spin-orbital, but doubles every Hubbard-$U$ term to weight $4$. Here we introduce \emph{Parity-Augmented Compact Fermionic} (PACF) codes, an exact Clifford-isometric family centered on \emph{spin-shared bilayer parity}: sharing a single $X$-parity ancilla $a_P$ across spin-$\uparrow$ and spin-$\downarrow$ layers encodes $\bar{V}_{v\sigma}=Z_{v\sigma}Z_{a_P}$ so that the protection ancilla cancels algebraically out of every on-site interaction, $\bar{V}_{v\uparrow}\bar{V}_{v\downarrow}=Z_{v\uparrow}Z_{v\downarrow}$ ($w(U)=2$, $-50\%$ vs.\ GSE). Combined with a periodic $2\times 2$ All-XY local phase gauge, cycle-3-colored brick-wall patches, and two flag-free Zero-Hook scheduling theorems, PACF achieves exact certified $d_{\mathrm{circ}}=2$ ($0/0$ undetectable single-fault memory hooks in \texttt{Stim 1.16.0}) at $1.556\text{--}1.583$ qubits per spin-orbital asymptotically on periodic tori ($1.500$ q/so on a finite $6\times 6$ open planar chip with zero wraparound links, approaching $r_\infty = 19/12 \approx 1.583$ as $L\to\infty$). In Clifford-frame CNOT-ladder fault-propagation benchmarks ($6\times 6$ spinful Hubbard, with and without extraction idle noise), bilayer PACF reduces the exact first-order undetectable logical error coefficient $c_1$ by $1.32\times\text{--}2.10\times$ relative to GSE; we further derive analytically why $2\times 3$ patches outperform $3\times 3$ patches despite using more CNOTs via intra-patch $Z_u Z_v$ hooks, and confirm $1.50\times\text{--}3.28\times$ lower true continuous non-Clifford state infidelity ($e^{-i\theta H}$, $\theta_t=0.37$, $\theta_U=0.53$) on an exact $[[6,4,2]]$ vs.\ $[[8,4,2]]$ spinful Hubbard dimer.
+Simulating the two-dimensional spinful Fermi--Hubbard model on early fault-tolerant quantum processors requires co-designing fermionic encodings and error protection to simultaneously minimize physical qubit density, interaction Pauli weight, stabilizer overhead, and circuit-level error rates. The Derby--Klassen compact encoding achieves $1.500$ qubits per spin-orbital and weight-$2$ on-site Hubbard-$U$ interactions, but has code distance $d=1$ due to undetectable single-qubit $Z$ vertex errors. Conversely, the Generalized Superfast Encoding (GSE) on a square lattice provides local $d=2$ error detection at $2.000$ qubits per spin-orbital, but doubles every Hubbard-$U$ term to weight $4$. Here we introduce \emph{Parity-Augmented Compact Fermionic} (PACF) codes, an exact Clifford-isometric family centered on \emph{spin-shared bilayer parity}: sharing a single $X$-parity ancilla $a_P$ across spin-$\uparrow$ and spin-$\downarrow$ layers encodes $\bar{V}_{v\sigma}=Z_{v\sigma}Z_{a_P}$ so that the protection ancilla cancels algebraically out of every on-site interaction, $\bar{V}_{v\uparrow}\bar{V}_{v\downarrow}=Z_{v\uparrow}Z_{v\downarrow}$ ($w(U)=2$, $-50\%$ vs.\ GSE). Combined with a periodic $2\times 2$ All-XY local phase gauge, cycle-3-colored brick-wall patches, and two flag-free Zero-Hook scheduling theorems, PACF achieves exact certified $d_{\mathrm{circ}}=2$ ($0/0$ undetectable single-fault memory hooks in \texttt{Stim 1.16.0}) at $1.556\text{--}1.583$ qubits per spin-orbital asymptotically on periodic tori ($1.500$ q/so on a finite $6\times 6$ open planar chip with zero wraparound links, approaching $r_\infty = 19/12 \approx 1.583$ as $L\to\infty$). In Clifford-frame CNOT-ladder fault-propagation benchmarks ($6\times 6$ spinful Hubbard, with and without extraction idle noise), bilayer PACF reduces the exact rational first-order undetectable logical error coefficient $c_1 = \lim_{p\to 0} p_L(p)/p$ (computed by exhaustive single-fault enumeration and cross-checked against \texttt{Stim}'s DEM as $p\to 10^{-7}$) by $1.32\times\text{--}2.10\times$ relative to GSE; we further derive analytically why $2\times 3$ patches outperform $3\times 3$ patches despite using more CNOTs via intra-patch $Z_u Z_v$ hooks, and verify $1.72\times\text{--}5.95\times$ lower true continuous non-Clifford state infidelity ($e^{-i\theta H}$, $\theta_t=0.37$, $\theta_U=0.53$) with explicit ancilla hook propagation on a $4$-independent-mode spinful Hubbard dimer isomorphic to $4$-qubit Jordan--Wigner.
 \end{abstract}
 
 \section{Introduction}
@@ -165,7 +165,7 @@ GSE Bilayer Torus & 144 (2.000) & 3.00 & 4 & 8 / 8 & 0 / 0 \\
 \end{tabular}
 \end{table}
 
-\subsection{Clifford-Frame CNOT-Ladder Benchmark & Analytical First-Order $c_1$}
+\subsection{Clifford-Frame CNOT-Ladder Benchmark and Exact Rational First-Order $c_1$}
 In Table~\ref{tab:trotter} and Fig.~\ref{fig:benchmarks}, every hopping, density, and Hubbard-$U$ Pauli string of a $6\times 6$ spinful Fermi--Hubbard Trotter layer ($72$ spin-orbitals) is compiled into its Clifford basis-change + physical CNOT ladder + noisy pivot proxy (\texttt{DEPOLARIZE1($p/10$)} at the pivot, \texttt{DEPOLARIZE2($p$)} on every CNOT) followed by noisy ancilla syndrome extraction ($25{,}000$ shots/sector). This Clifford-frame benchmark isolates circuit-level Pauli fault propagation through the CNOT ladders (genuine continuous non-Clifford evolution $e^{-i\theta H}$ is tested directly in Sec.~\ref{sec:nonclifford}).
 
 \begin{figure*}[t]
@@ -177,19 +177,19 @@ In Table~\ref{tab:trotter} and Fig.~\ref{fig:benchmarks}, every hopping, density
 
 \begin{table*}[t]
 \centering
-\caption{Live \texttt{Stim 1.16.0} spinful $6\times 6$ Hubbard Clifford-frame CNOT-ladder benchmark ($72$ spin-orbitals, $25{,}000$ shots/sector), reporting exact analytical first-order DEM coefficients $c_1 = c_{1,Z} + c_{1,X}$ together with separate $Z/X$ sector rates at $p=5\times 10^{-4}$ (full $p\in\{10^{-4}, 5\times 10^{-4}, 10^{-3}\}$ and exact $95\%$ CIs in \texttt{verified\_d2\_results.json}).}
+\caption{Live \texttt{Stim 1.16.0} spinful $6\times 6$ Hubbard Clifford-frame CNOT-ladder benchmark ($72$ spin-orbitals, $25{,}000$ shots/sector), reporting exact rational first-order coefficients $c_1 = \lim_{p\to 0} p_L(p)/p = c_{1,Z} + c_{1,X}$ from exhaustive backward single-fault enumeration (cross-checked against DEM$(p)/p$ across $p\in\{10^{-4}\dots 10^{-7}\}$ to $6$ digits) together with separate $Z/X$ sector rates at $p=5\times 10^{-4}$ (full $95\%$ CIs in \texttt{verified\_d2\_results.json}).}
 \label{tab:trotter}
 \scriptsize
 \begin{tabular}{lccccccc}
 \toprule
 Spinful $6\times 6$ Code & $N_q$ ($r$) & CNOTs & Exact $c_1$ ($c_{1,Z} / c_{1,X}$) & $p_{L,Z}@5\times 10^{-4}$ & $p_{L,X}@5\times 10^{-4}$ & $p_{L,\mathrm{union}}$ (Acc) & $p_{L,\mathrm{union}}@10^{-3}$ \\
 \midrule
-GSE Torus (baseline) & 144 (2.000) & 2,072 & 375.1 (188.4 / 186.7) & .0911 & .0920 & .1831 (31.9\%) & .3652 (10.2\%) \\
-\textbf{PACF BW $2\times 3$} & \textbf{114 (1.583)} & \textbf{1,998} & \textbf{270.7 (127.7 / 143.0)} & \textbf{.0585} & \textbf{.0670} & \textbf{.1254 (33.7\%)} & \textbf{.2699 (11.4\%)} \\
-\textbf{PACF BW $3\times 3$} & \textbf{112 (1.556)} & \textbf{1,940} & \textbf{285.2 (134.3 / 151.0)} & \textbf{.0613} & \textbf{.0791} & \textbf{.1404 (35.1\%)} & \textbf{.3036 (12.4\%)} \\
+GSE Torus (baseline) & 144 (2.000) & 2,072 & $5627/15 = 375.13$ ($942/5$, $2801/15$) & .0911 & .0920 & .1831 (31.9\%) & .3652 (10.2\%) \\
+\textbf{PACF BW $2\times 3$} & \textbf{114 (1.583)} & \textbf{1,998} & \textbf{$4061/15 = 270.73$} ($1916/15$, $143$) & \textbf{.0585} & \textbf{.0670} & \textbf{.1254 (33.7\%)} & \textbf{.2699 (11.4\%)} \\
+\textbf{PACF BW $3\times 3$} & \textbf{112 (1.556)} & \textbf{1,940} & \textbf{$8557/30 = 285.23$} ($2014/15$, $4529/30$) & \textbf{.0613} & \textbf{.0791} & \textbf{.1404 (35.1\%)} & \textbf{.3036 (12.4\%)} \\
 \midrule
-Open GSE (canonical) & 144 (2.000) & 1,720 & 523.3 (251.3 / 272.0) & .1201 & .1333 & .2534 (41.9\%) & .4555 (17.8\%) \\
-\textbf{Open PACF $2\times 3$} & \textbf{108 (1.500)} & \textbf{1,592} & \textbf{249.1 (117.6 / 131.5)} & \textbf{.0614} & \textbf{.0687} & \textbf{.1301 (42.2\%)} & \textbf{.2597 (17.8\%)} \\
+Open GSE (canonical) & 144 (2.000) & 1,720 & $15701/30 = 523.37$ ($754/3$, $8161/30$) & .1201 & .1333 & .2534 (41.9\%) & .4555 (17.8\%) \\
+\textbf{Open PACF $2\times 3$} & \textbf{108 (1.500)} & \textbf{1,592} & \textbf{$2491/10 = 249.10$} ($588/5$, $263/2$) & \textbf{.0614} & \textbf{.0687} & \textbf{.1301 (42.2\%)} & \textbf{.2597 (17.8\%)} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -202,17 +202,17 @@ A striking feature of Table~\ref{tab:trotter} is that PACF BW $2\times 3$ ($1{,}
 \end{itemize}
 Increasing patch area from $2\times 3$ to $3\times 3$ converts $12$ boundary weight-$5$ hopping terms into internal weight-$3$ terms, reducing raw CNOT count by $58$ while increasing undetectable intra-patch logical hooks by $\Delta c_1 = +14.5$. Thus, optimal patch geometry in early-FTQC simulations must balance raw gate count against intra-patch weight-$2$ logical degeneracy.
 
-\subsection{Idle-Noise Sensitivity & Exact Non-Clifford Continuous Evolution}
+\subsection{Idle-Noise Sensitivity and Exact Non-Clifford Continuous Evolution}
 \label{sec:nonclifford}
 Because bilayer PACF patch checks reach weights $13$ ($2\times 3$) and $19$ ($3\times 3$) versus GSE's weight $8$, we explicitly test two critical hardware-realism questions in Table~\ref{tab:idle_nc}:
 \begin{enumerate}
     \item \emph{Extraction Idle Noise ($p_{\mathrm{idle}} = p/10$ per $w_{S,\max}$ depth layer):} Penalizing every data qubit by $w_{S,\max}$ layers of idle depolarizing noise during syndrome extraction narrows PACF's acceptance margin over GSE ($30.8\%\text{--}31.2\%$ vs.\ $30.3\%$ at $p=5\times 10^{-4}$), yet PACF BW $2\times 3$ ($p_{L,\mathrm{union}}=0.1423$) and BW $3\times 3$ ($0.1485$) still outperform GSE ($0.1824$) on both error rate and acceptance.
-    \item \emph{True Continuous Non-Clifford Evolution $e^{-i\theta H}$:} Using an exact \texttt{complex128} statevector simulator (\texttt{src/non\_clifford\_dimer.py}) on a $2$-site spinful Hubbard dimer ($4$ spin-orbitals, $\theta_t = 0.37\text{ rad}$, $\theta_U = 0.53\text{ rad}$, $\theta_V = 0.21\text{ rad}$, physical $R_Z(2\theta)$ rotations and noisy syndrome post-selection), Spin-Shared Bilayer PACF ($[[6,4,2]]$, $1.500$ q/so, $w(U)=2$, $32$ CNOTs) achieves $1.50\times\text{--}3.28\times$ lower true post-selected state infidelity $1 - |\langle \psi_{\mathrm{ideal}} | \psi_{\mathrm{noisy}} \rangle|^2$ than Bilayer GSE ($[[8,4,2]]$, $2.000$ q/so, $w(U)=4$, $52$ CNOTs) at every noise point ($p \in [10^{-4}, 2\times 10^{-3}]$), confirming that the Clifford-frame advantage carries over to genuine non-Clifford dynamics.
+    \item \emph{True Continuous Non-Clifford Evolution $e^{-i\theta H}$ with Exact JW Isomorphism \& Explicit Ancilla:} Using an exact \texttt{complex128} statevector simulator (\texttt{src/non\_clifford\_dimer.py}) on a $2$-site spinful Hubbard dimer with \emph{four independent fermionic modes} ($k=4$, $16$-dimensional Fock space; $\theta_t = 0.37\text{ rad}$, $\theta_U = 0.53\text{ rad}$, $\theta_V = 0.21\text{ rad}$), we prepare the exact same logical initial state $|\psi_0\rangle_L$ in $4$-qubit Jordan--Wigner (JW), Spin-Shared Bilayer PACF ($[[6,4,2]]$, $w(U)=2$), and Bilayer GSE ($[[8,4,2]]$, $w(U)=4$, per-plane stabilizers $S_1 = XXXX, S_2 = YYZZ$ so $V_0 V_1 = ZZZZ \notin \langle S_1, S_2 \rangle$ and $H_{\mathrm{hop}} \neq 0$). We verify that $\|H_{\mathrm{hop},\sigma}|\psi_0\rangle\| = (1.502356, 1.551780)$ and the ideal continuous Trotter statevector match encoded JW to fidelity $1.000000000000$ ($<10^{-11}$) for both codes, and simulate an \emph{explicit reusable ancilla qubit} ($7$q for PACF, $9$q for GSE) with full ancilla-to-data hook fault propagation. Under identical continuous non-Clifford evolution and post-selection, PACF achieves $1.72\times\text{--}5.95\times$ lower true state infidelity $1 - |\langle \psi_{\mathrm{ideal}} | \psi_{\mathrm{noisy}} \rangle|^2$ and higher acceptance than GSE across every noise point ($p \in [10^{-4}, 2\times 10^{-3}]$).
 \end{enumerate}
 
 \begin{table}[t]
 \centering
-\caption{(Top) Idle-noise sensitivity audit on $6\times 6$ Torus at $p=5\times 10^{-4}$ ($p_{\mathrm{idle}}=p/10$ per $w_{S,\max}$ extraction layer, $15{,}000$ shots/sector). (Bottom) Exact \texttt{complex128} statevector continuous non-Clifford Hubbard dimer ($\theta_t=0.37$, $\theta_U=0.53$ rad, $3{,}000$ shots/pt, true state infidelity $1-F$).}
+\caption{(Top) Idle-noise sensitivity audit on $6\times 6$ Torus at $p=5\times 10^{-4}$ ($p_{\mathrm{idle}}=p/10$ per $w_{S,\max}$ extraction layer, $15{,}000$ shots/sector). (Bottom) Exact \texttt{complex128} JW-isomorphic continuous non-Clifford Hubbard dimer with explicit ancilla hook propagation ($\theta_t=0.37$, $\theta_U=0.53$ rad, $5{,}000$ shots/pt, true state infidelity $1-F$, ideal $\mathrm{JW\_fid}=1.000000000000$).}
 \label{tab:idle_nc}
 \scriptsize
 \begin{tabular}{lcccc}
@@ -225,12 +225,12 @@ GSE Torus & 8 & .0932 / .0892 & .1824 & 30.3\% \\
 \textbf{PACF BW $2\times 3$} & 13 & \textbf{.0687 / .0735} & \textbf{.1423} & \textbf{30.8\%} \\
 \textbf{PACF BW $3\times 3$} & 19 & \textbf{.0706 / .0779} & \textbf{.1485} & \textbf{31.2\%} \\
 \midrule
-\multicolumn{5}{l}{\textbf{B. Exact Non-Clifford $e^{-i\theta H}$ Dimer (True State Infidelity $1-F$)}} \\
+\multicolumn{5}{l}{\textbf{B. JW-Isomorphic Non-Clifford $e^{-i\theta H}$ Dimer (Explicit Ancilla, $1-F$)}} \\
 \midrule
-Dimer Code ($N_q$, CNOT) & $p=10^{-4}$ & $p=5\times 10^{-4}$ & $p=10^{-3}$ & $p=2\times 10^{-3}$ \\
+Dimer ($N_q$+anc, 2Q) & $p=10^{-4}$ & $p=5\times 10^{-4}$ & $p=10^{-3}$ & $p=2\times 10^{-3}$ \\
 \midrule
-GSE $[[8,4,2]]$ (8q, 52) & .00066 (99.8\%) & .00427 (97.6\%) & .00585 (95.3\%) & .01582 (90.8\%) \\
-\textbf{PACF $[[6,4,2]]$ (6q, 32)} & \textbf{.00033 (99.9\%)} & \textbf{.00130 (98.3\%)} & \textbf{.00390 (97.3\%)} & \textbf{.00954 (94.4\%)} \\
+GSE $[[8,4,2]]$ (8+1a, 52) & .00119 (99.5\%) & .00626 (97.2\%) & .01249 (94.4\%) & .02574 (89.1\%) \\
+\textbf{PACF $[[6,4,2]]$ (6+1a, 32)} & \textbf{.00020 (99.8\%)} & \textbf{.00354 (98.2\%)} & \textbf{.00444 (96.7\%)} & \textbf{.01498 (93.5\%)} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -253,7 +253,7 @@ PACF demonstrates that co-designing spin-shared $X$-parity protection with the D
 Several open research directions follow naturally:
 \begin{itemize}
     \item \textbf{Hardware-Native Compilation \& Routing:} Compiling bilayer PACF ($2\times 3$ and $3\times 3$) onto neutral-atom zoned shuttling architectures and heavy-hex superconducting layouts with explicit SWAP routing and multi-layer Trotter depth ($T \ge 10$).
-    \item \textbf{Patch Geometry Optimization:} Exploiting the intra-patch hook mechanism identified in Sec.~\ref{sec:benchmarks} to optimize patch shapes jointly for $c_1$, stabilizer weight, and hardware degree.
+    \item \textbf{Parity-Boundary Geometry Optimization:} Our discovery that patch boundaries act as correlated-hook detectors (making $2\times 3$ patches beat $3\times 3$ patches in $c_1$ despite more CNOTs) opens a broader design question: \emph{which parity-sharing geometry minimizes the exact first-order logical error rate $c_1$ for a target fermionic Hamiltonian under qubit, connectivity, and depth constraints?}
     \item \textbf{Higher Code Distances ($d \ge 3$) \& Fault-Tolerant Rotations:} Extending compact parity-augmented constructions toward $d \ge 3$ active error correction (bridging the gap to Refs.~\cite{Simkovic2024,Xu2024,Algaba2025,BrownHeitritter2026}) and combining them with fault-tolerant rotation synthesis to eliminate the residual $O(p)$ Trotter floor.
 \end{itemize}
 

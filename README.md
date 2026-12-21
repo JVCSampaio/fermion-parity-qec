@@ -103,9 +103,9 @@ Using local 2-qubit corner repetition ($Z_c Z_{c'}$, $+4$ qubits total across th
    - `GSE Torus` ($w_{S,\max}=8$): $p_{L,\text{union}} = 0.1824$ (`Z: 0.0932, X: 0.0892`), Acc `30.3%`
    - **`PACF BW 2×3`** ($w_{S,\max}=13$): **`0.1423`** (`Z: 0.0687, X: 0.0735`), Acc **`30.8%`**
    - **`PACF BW 3×3`** ($w_{S,\max}=19$): **`0.1485`** (`Z: 0.0706, X: 0.0779`), Acc **`31.2%`**
-2. **Exact `complex128` Continuous Non-Clifford Evolution (`src/non_clifford_dimer.py`, 2-site spinful Hubbard dimer, $\theta_t = 0.37$, $\theta_U = 0.53\text{ rad}$):**
-   - `GSE [[8,4,2]]` (`8q`, `w(U)=4`, `52` CNOTs): $1-F = 0.00066 \to 0.00427 \to 0.00585 \to 0.01582$ ($p \in [10^{-4}, 2\times 10^{-3}]$)
-   - **`PACF [[6,4,2]]`** (`6q`, `w(U)=2`, `32` CNOTs): **`0.00033 → 0.00130 → 0.00390 → 0.00954`** (**`1.50×–3.28×` lower true quantum state infidelity** and higher acceptance at every point!).
+2. **Exact `complex128` JW-Isomorphic Continuous Non-Clifford Evolution with Explicit Ancilla (`src/non_clifford_dimer.py`, 4 independent spin-orbitals, $\theta_t = 0.37$, $\theta_U = 0.53\text{ rad}$, `JW_fid = 1.000000000000`, `||H_hop|| = 1.5024 / 1.5518` identical across JW, PACF, and GSE):**
+   - `GSE [[8,4,2]]` (`8+1a` qubits, `S1=XXXX, S2=YYZZ` per plane, `w(U)=4`, `52` 2Q gates): $1-F = 0.00119 \to 0.00626 \to 0.01249 \to 0.02574$ (`99.5% → 89.1%` acc)
+   - **`PACF [[6,4,2]]`** (`6+1a` qubits, `w(U)=2`, `32` 2Q gates): **`0.00020 → 0.00354 → 0.00444 → 0.01498`** (`99.8% → 93.5%` acc — **`1.72×–5.95×` lower true quantum state infidelity** with full explicit ancilla-to-data hook propagation!).
 
 ---
 

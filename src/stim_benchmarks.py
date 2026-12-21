@@ -198,8 +198,180 @@ def count_weight1_undetectable_dem_errors(circ: stim.Circuit) -> int:
     return cnt
 
 
+def compute_exact_c1_single_fault(
+    circ: stim.Circuit, p_ref: float = 1e-4
+) -> tuple[float, int, str]:
+    """
+    EXACT analytical first-order undetectable logical error coefficient:
+        c_1 = lim_{p -> 0} p_L(p) / p
+    computed by exact backward GF(2) Pauli-frame propagation and exhaustive weighted
+    single-fault enumeration over EVERY noise instruction (DEPOLARIZE1, DEPOLARIZE2,
+    X_ERROR) in the circuit using exact rational arithmetic (`fractions.Fraction`).
+    Returns (float(c1), n_undetectable_1fault_branches, exact_fraction_str).
+    """
+    from fractions import Fraction
+
+    flat = list(circ.flattened())
+    n_q = circ.num_qubits
+
+    # 1. Assign measurement record indices and map each record -> bitmask of referencing detectors & observables
+    rec_count = 0
+    det_idx = 0
+    inst_rec_ids: dict[int, list[int]] = {}
+    rec_to_mask: dict[int, int] = {}
+
+    # First pass to count total detectors so observable bits sit above detector bits
+    n_det = sum(1 for inst in flat if inst.name == "DETECTOR")
+    obs_bit_offset = n_det
+
+    for idx, inst in enumerate(flat):
+        nm = inst.name
+        if nm in ("M", "MR"):
+            targs = inst.targets_copy()
+            rids = list(range(rec_count, rec_count + len(targs)))
+            inst_rec_ids[idx] = rids
+            rec_count += len(targs)
+        elif nm == "MPP":
+            targs = inst.targets_copy()
+            # Count combiners to determine number of Pauli products measured
+            n_prod = 1
+            for t in targs:
+                if t.is_combiner:
+                    n_prod -= 1
+                else:
+                    pass
+            # Split products cleanly
+            prods = 1 + sum(1 for k in range(len(targs) - 1) if (not targs[k].is_combiner) and (not targs[k + 1].is_combiner))
+            rids = list(range(rec_count, rec_count + prods))
+            inst_rec_ids[idx] = rids
+            rec_count += prods
+        elif nm == "DETECTOR":
+            bit = 1 << det_idx
+            det_idx += 1
+            for t in inst.targets_copy():
+                rid = rec_count + t.value
+                rec_to_mask[rid] = rec_to_mask.get(rid, 0) ^ bit
+        elif nm == "OBSERVABLE_INCLUDE":
+            o_id = int(inst.gate_args_copy()[0])
+            bit = 1 << (obs_bit_offset + o_id)
+            for t in inst.targets_copy():
+                rid = rec_count + t.value
+                rec_to_mask[rid] = rec_to_mask.get(rid, 0) ^ bit
+
+    det_mask_all = (1 << n_det) - 1
+
+    # Helper to snap floating p_inst / p_ref to exact clean rational coefficient (e.g. 1, 1/10, 2)
+    def exact_rate_ratio(p_val: float) -> Fraction:
+        return Fraction(p_val / p_ref).limit_denominator(10000)
+
+    # 2. Backward GF(2) Pauli-frame propagation using exact arbitrary-precision Python int bitmasks
+    fx = [0] * n_q  # frames with X or Y on qubit q (anticommute with Z_q)
+    fz = [0] * n_q  # frames with Z or Y on qubit q (anticommute with X_q)
+
+    c1_exact = Fraction(0, 1)
+    n_bad_branches = 0
+
+    for idx in range(len(flat) - 1, -1, -1):
+        inst = flat[idx]
+        nm = inst.name
+        targs = inst.targets_copy()
+        if nm == "H":
+            for t in targs:
+                q = t.value
+                fx[q], fz[q] = fz[q], fx[q]
+        elif nm in ("S", "S_DAG"):
+            for t in targs:
+                q = t.value
+                fz[q] ^= fx[q]
+        elif nm == "CX":
+            for k in range(len(targs) - 2, -1, -2):
+                c, tr = targs[k].value, targs[k + 1].value
+                fx[tr] ^= fx[c]
+                fz[c] ^= fz[tr]
+        elif nm == "CZ":
+            for k in range(len(targs) - 2, -1, -2):
+                a, b = targs[k].value, targs[k + 1].value
+                fz[b] ^= fx[a]
+                fz[a] ^= fx[b]
+        elif nm == "CY":
+            for k in range(len(targs) - 2, -1, -2):
+                c, tr = targs[k].value, targs[k + 1].value
+                fz[tr] ^= fx[tr]
+                fx[tr] ^= fx[c]
+                fz[c] ^= fz[tr]
+                fz[tr] ^= fx[tr]
+        elif nm == "R":
+            for t in targs:
+                q = t.value
+                fx[q] = 0
+                fz[q] = 0
+        elif nm == "M":
+            rids = inst_rec_ids[idx]
+            for t, rid in zip(targs, rids):
+                m_mask = rec_to_mask.get(rid, 0)
+                if m_mask:
+                    fz[t.value] ^= m_mask
+        elif nm == "MPP":
+            # Split targets into individual Pauli products separated by non-combiner boundaries
+            prods_list: list[list] = [[]]
+            expect_comb = False
+            for t in targs:
+                if t.is_combiner:
+                    expect_comb = False
+                else:
+                    if expect_comb:
+                        prods_list.append([])
+                    prods_list[-1].append(t)
+                    expect_comb = True
+            rids = inst_rec_ids[idx]
+            for prod_targs, rid in zip(prods_list, rids):
+                m_mask = rec_to_mask.get(rid, 0)
+                if not m_mask:
+                    continue
+                for pt in prod_targs:
+                    q = pt.value
+                    if pt.is_x_target:
+                        fx[q] ^= m_mask
+                    elif pt.is_z_target:
+                        fz[q] ^= m_mask
+                    elif pt.is_y_target:
+                        fx[q] ^= m_mask
+                        fz[q] ^= m_mask
+        elif nm == "X_ERROR":
+            w = exact_rate_ratio(float(inst.gate_args_copy()[0]))
+            for t in targs:
+                m = fz[t.value]
+                if (m & det_mask_all) == 0 and (m >> n_det) != 0:
+                    c1_exact += w
+                    n_bad_branches += 1
+        elif nm == "DEPOLARIZE1":
+            w = exact_rate_ratio(float(inst.gate_args_copy()[0])) / 3
+            for t in targs:
+                q = t.value
+                for m in (fz[q], fx[q] ^ fz[q], fx[q]):  # X, Y, Z
+                    if (m & det_mask_all) == 0 and (m >> n_det) != 0:
+                        c1_exact += w
+                        n_bad_branches += 1
+        elif nm == "DEPOLARIZE2":
+            w = exact_rate_ratio(float(inst.gate_args_copy()[0])) / 15
+            for k in range(0, len(targs), 2):
+                q1, q2 = targs[k].value, targs[k + 1].value
+                m1s = (0, fz[q1], fx[q1] ^ fz[q1], fx[q1])
+                m2s = (0, fz[q2], fx[q2] ^ fz[q2], fx[q2])
+                for a in range(4):
+                    for b in range(4):
+                        if a == 0 and b == 0:
+                            continue
+                        m = m1s[a] ^ m2s[b]
+                        if (m & det_mask_all) == 0 and (m >> n_det) != 0:
+                            c1_exact += w
+                            n_bad_branches += 1
+
+    return float(c1_exact), n_bad_branches, str(c1_exact)
+
+
 def compute_exact_first_order_c1(circ: stim.Circuit, p_probe: float = 1e-4) -> tuple[float, int]:
-    """Compute exact analytical first-order undetectable logical error coefficient c1 = sum(p_e) / p."""
+    """Compute DEM-aggregated weight-1 ratio sum(p_e) / p_probe (cross-check against exact single-fault enum)."""
     dem = circ.detector_error_model(decompose_errors=False)
     p_sum = 0.0
     cnt = 0
@@ -210,7 +382,7 @@ def compute_exact_first_order_c1(circ: stim.Circuit, p_probe: float = 1e-4) -> t
         if (not any(t.is_relative_detector_id() for t in targs)) and any(t.is_logical_observable_id() for t in targs):
             p_sum += float(inst.args_copy()[0])
             cnt += 1
-    return round(p_sum / p_probe, 2), cnt
+    return round(p_sum / p_probe, 4), cnt
 
 
 def build_scheduled_memory_circuit(
@@ -509,15 +681,31 @@ def benchmark_spinful_hubbard(
         d0, o0 = c0.compile_detector_sampler().sample(shots=32, separate_observables=True)
         assert not np.any(d0) and not np.any(o0), f"{label}: Trotter determinism failed"
 
-    # Compute exact analytical first-order DEM coefficient c1 = c1_Z + c1_X
+    # Compute TRUE exact analytical c1 = lim_{p->0} p_L(p)/p via single-fault rational enumeration
+    # AND cross-check convergence of DEM(p)/p across p in {1e-4, 1e-5, 1e-6, 1e-7}!
     c_ref_z, _, _ = build_stim_spinful_hubbard_trotter(
         n_q, V, E, spin_pairs, S_loc, S_ind, L_Z, 1e-4, schedules, idle_ratio * 1e-4
     )
     c_ref_x, _, _ = build_stim_spinful_hubbard_trotter(
         n_q, V, E, spin_pairs, S_loc, S_ind, L_X, 1e-4, schedules, idle_ratio * 1e-4
     )
-    c1_z, nz_m = compute_exact_first_order_c1(c_ref_z, 1e-4)
-    c1_x, nx_m = compute_exact_first_order_c1(c_ref_x, 1e-4)
+    c1_z_exact, nz_branches, c1_z_frac = compute_exact_c1_single_fault(c_ref_z, 1e-4)
+    c1_x_exact, nx_branches, c1_x_frac = compute_exact_c1_single_fault(c_ref_x, 1e-4)
+
+    dem_conv = {}
+    for p_chk in (1e-4, 1e-5, 1e-6, 1e-7):
+        cz_k, _, _ = build_stim_spinful_hubbard_trotter(n_q, V, E, spin_pairs, S_loc, S_ind, L_Z, p_chk, schedules, idle_ratio * p_chk)
+        cx_k, _, _ = build_stim_spinful_hubbard_trotter(n_q, V, E, spin_pairs, S_loc, S_ind, L_X, p_chk, schedules, idle_ratio * p_chk)
+        dz, _ = compute_exact_first_order_c1(cz_k, p_chk)
+        dx, _ = compute_exact_first_order_c1(cx_k, p_chk)
+        dem_conv[f"{p_chk:.0e}"] = round(dz + dx, 4)
+
+    # Assert exact single-fault rational c1 agrees with DEM(1e-7)/1e-7 to < 1e-2 relative (exact limit!)
+    c1_union_exact = c1_z_exact + c1_x_exact
+    if idle_ratio == 0.0:
+        assert abs(c1_union_exact - dem_conv["1e-07"]) < 0.05, (
+            f"{label}: single-fault c1={c1_union_exact} vs DEM(1e-7)={dem_conv['1e-07']}"
+        )
 
     w_U = int(round(float(np.mean([pauli_weight(V[u] ^ V[d]) for u, d in spin_pairs]))))
     points = {}
@@ -564,11 +752,14 @@ def benchmark_spinful_hubbard(
         "cnot_syndrome": int(n_cs),
         "cnot_total": int(n_ct + n_cs),
         "idle_ratio": float(idle_ratio),
-        "c1_Z": c1_z,
-        "c1_X": c1_x,
-        "c1_union": round(c1_z + c1_x, 2),
-        "w1_mechs_Z": nz_m,
-        "w1_mechs_X": nx_m,
+        "c1_Z": round(c1_z_exact, 4),
+        "c1_X": round(c1_x_exact, 4),
+        "c1_union": round(c1_union_exact, 4),
+        "c1_Z_exact_fraction": c1_z_frac,
+        "c1_X_exact_fraction": c1_x_frac,
+        "c1_dem_convergence": dem_conv,
+        "w1_fault_branches_Z": nz_branches,
+        "w1_fault_branches_X": nx_branches,
         "shots_per_sector": n_shots,
         "points": points,
     }

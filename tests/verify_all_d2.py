@@ -236,14 +236,18 @@ def main() -> None:
         )
 
     # ------------------------------------------------------------------
-    # 6. EXACT CONTINUOUS NON-CLIFFORD STATEVECTOR HUBBARD DIMER
+    # 6. EXACT CONTINUOUS NON-CLIFFORD STATEVECTOR HUBBARD DIMER (JW-ISOMORPHIC + EXPLICIT ANCILLA)
     # ------------------------------------------------------------------
-    print("\n[6/6] Exact Complex128 Non-Clifford Continuous Evolution exp(-i theta H) (1x2 Spinful Hubbard Dimer)")
-    nc_res = run_non_clifford_dimer_benchmark(p_list=[1e-4, 5e-4, 1e-3, 2e-3], shots=3000, theta_t=0.37, theta_U=0.53)
+    print("\n[6/6] Exact Complex128 Non-Clifford Continuous Evolution exp(-i theta H) (JW-Isomorphic + Explicit Ancilla)")
+    nc_res = run_non_clifford_dimer_benchmark(p_list=[1e-4, 5e-4, 1e-3, 2e-3], shots=5000, theta_t=0.37, theta_U=0.53)
     results["non_clifford_dimer_statevector"] = nc_res
+    print(f"  REF  | JW 4q hop norms: spin_up={nc_res['jw_reference_hop_norms']['spin_up']}, spin_dn={nc_res['jw_reference_hop_norms']['spin_dn']} (explicit_ancilla=True)")
     for nm, info in nc_res["models"].items():
         pts = " | ".join(f"p={k}: 1-F={v['state_infidelity']:.5f} ({v['acc_pct']:.1f}%)" for k, v in info["points"].items())
-        print(f"  DONE | {nm:20s} | N={info['n_qubits']} ({info['q_per_so']:.3f} q/so) | wU={info['w_U']} | CNOT={info['total_cnots']:2d} | {pts}")
+        print(
+            f"  DONE | {nm:20s} | N={info['n_qubits_data']}+1a ({info['q_per_so']:.3f}) | wU={info['w_U']} | "
+            f"2Q={info['total_2q_gates']:2d} | JW_fid={info['ideal_trotter_fidelity_vs_jw']:.12f} | {pts}"
+        )
 
     out_dir = os.path.join(ROOT, "results")
     os.makedirs(out_dir, exist_ok=True)
