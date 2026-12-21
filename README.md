@@ -35,7 +35,7 @@ pip install -r requirements.txt
 python tests/verify_all_d2.py
 ```
 
-All tables below are transcribed directly from `results/verified_d2_results.json` produced by `tests/verify_all_d2.py` (runtime $\approx 46\text{ s}$ on a single CPU core).
+All tables below are transcribed directly from `results/verified_d2_results.json` produced by `tests/verify_all_d2.py` (6-section automated verification suite covering exact algebra + explicit weight-2 witness, all 7 DEM Zero-Hook certifications, Clifford-frame CNOT-ladder Hubbard benchmarks with separate $Z/X$ rates & exact 95% Clopper–Pearson CIs, idle-noise sensitivity, open planar scaling, and exact `complex128` continuous non-Clifford $e^{-i\theta H}$ dimer evolution).
 
 ---
 
@@ -53,13 +53,13 @@ Every encoding below is verified over $\mathbb{F}_2^{2N}$ for all Majorana antic
 | **PACF Bilayer Spin-Shared BW $3\times 3$** | 72 | 112 | **1.556** | 3.333 / 5 | **2** | 9.50 / 19 | 100.0% | 2 |
 | **PACF Open Planar Bilayer $2\times 3$ (zero wrap)** | 72 | 108 | **1.500** | 3.233 / 5 | **2** | 8.44 / 15 | 100.0% | 2 |
 
-> **Distance proof ($d = 2$ exact for all $L$):** Exhaustive check of all $3N_q$ single-qubit Paulis against $S_{\text{loc}}$ confirms $0$ escaped errors ($d \ge 2$). The encoded vertex parity $\bar{V}_0 = Z_0 Z_{a_b}$ (and $\bar{U}_0 = Z_{0\uparrow}Z_{0\downarrow}$ in bilayer codes) is a nontrivial logical operator of weight $2$ ($d \le 2$). Hence $d = 2$ holds identically for every lattice size.
+> **Note on Open Planar finite-size scaling & $w_{S,\max}$:** On an open $L\times L$ chip with $2\times 3$ patches, pruning boundary faces yields finite-size density $r = 1.5000$ at $L=6$ ($108/72$), $1.5208$ at $L=12$ ($438/288$), and $1.5370$ at $L=18$ ($996/648$), approaching the bulk asymptotic limit $r_\infty = \frac{3}{2} + \frac{1}{12} = \frac{19}{12} \approx 1.5833$ (still $-20.8\%$ vs. GSE's $2.000$). Pruning boundary faces introduces one outer boundary loop stabilizer of weight $O(L)$ ($7$ at $L=6$, $22$ at $L=12$); retaining boundary face qubits keeps all stabilizer weights $O(1)$ with the same $r_\infty$.
 
 ---
 
-## 2. Zero-Hook Syndrome Extraction ($d_{\text{circ}} = 2$, Zero Flag Qubits)
+## 2. Complete Zero-Hook Syndrome Extraction ($d_{\text{circ}} = 2$, Zero Flag Qubits)
 
-Audited directly via Stim 1.16.0 `circuit.detector_error_model()` and live Monte Carlo memory + noisy syndrome extraction ($50{,}000$ shots per logical sector $= 100{,}000$ shots/point; SI1000-style noise: `DEPOLARIZE2(p)`, `DEPOLARIZE1(p/10)`, `X_ERROR(2p)` on reset/measurement):
+Audited directly via Stim 1.16.0 `circuit.detector_error_model()` across **all 7 Table-1 configurations** (plus $4\times 4$ Z-Tetromino). Every single configuration certifies **`0 / 0`** weight-1 undetectable DEM hooks ($d_{\text{circ}} = 2$ exact, zero flag qubits). Separate $p_{L,Z}$, $p_{L,X}$, exact 95% Clopper–Pearson CIs, and accepted shot counts are recorded in `results/verified_d2_results.json`.
 
 | Architecture | $N_q$ | DEM Weight-1 Hooks ($Z / X$) | Certified $d_{\text{circ}}$ | $p = 2\times 10^{-4}$ ($p_L$ / Acc) | $p = 5\times 10^{-4}$ ($p_L$ / Acc) | $p = 10^{-3}$ ($p_L$ / Acc) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -72,30 +72,40 @@ Notice that at $p = 10^{-3}$, PACF $6\times 6$ BW $3\times 3$ retains **$71.4\%$
 
 ---
 
-## 3. Live Stim 1.16.0 Spinful 2D Fermi–Hubbard Benchmarks
+## 3. Live Stim 1.16.0 Spinful 2D Fermi–Hubbard Benchmarks (Clifford-Frame CNOT-Ladder + Exact $c_1$)
 
-Full 1-layer Trotter evolution (all hopping Pauli strings + density $V_{i,\sigma}$ + on-site Hubbard-$U$ $V_{i\uparrow}V_{i\downarrow}$) compiled to physical CNOT ladders with `DEPOLARIZE2(p)` on every CNOT, followed by real noisy ancilla syndrome extraction ($25{,}000$ shots/sector $= 50{,}000$ shots/point):
+Full 1-layer Trotter Clifford-frame CNOT-ladder fault-propagation benchmark (all hopping strings + density $V_{i,\sigma}$ + on-site Hubbard-$U$ $V_{i\uparrow}V_{i\downarrow}$, `DEPOLARIZE2(p)` on CNOTs, `DEPOLARIZE1(p/10)` on 1Q/pivot gates) followed by noisy ancilla syndrome extraction ($25{,}000$ shots/sector). We report exact analytical first-order DEM coefficients $c_1 = c_{1,Z} + c_{1,X}$ and union-bound $p_{L,\text{union}} = p_{L,Z} + p_{L,X}$ (separate $p_{L,Z}$, $p_{L,X}$ and exact 95% Clopper–Pearson CIs are logged in `results/verified_d2_results.json`).
 
 ### A. $6\times 6$ Periodic Torus (72 Spin-Orbitals)
 
-| Architecture | $N_q$ (q/so) | $w(U)$ | CNOTs (Trotter + Syn) | $p = 10^{-4}$ ($p_L$ / Acc) | $p = 5\times 10^{-4}$ ($p_L$ / Acc) | $p = 10^{-3}$ ($p_L$ / Acc) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| GSE Bilayer $6\times 6$ (baseline) | 144 (2.000) | 4 | 1512 + 560 = 2072 | `0.0375` (79.6%) | `0.1831` (31.9%) | `0.3652` (10.2%) |
-| **PACF Bilayer BW $2\times 3$ (Zero-Hook)** | **114 (1.583)** | **2** | 1608 + 390 = **1998** | **`0.0276` (80.0%)** | **`0.1254` (33.7%)** | **`0.2699` (11.4%)** |
-| **PACF Bilayer BW $3\times 3$ (Zero-Hook)** | **112 (1.556)** | **2** | 1560 + 380 = **1940** | **`0.0295` (81.0%)** | **`0.1404` (35.1%)** | **`0.3036` (12.4%)** |
+| Architecture | $N_q$ (q/so) | $w(U)$ | CNOTs (Trotter + Syn) | Exact $c_1$ ($Z/X$) | $p = 10^{-4}$ ($p_{L,\text{u}}$ / Acc) | $p = 5\times 10^{-4}$ ($p_{L,\text{u}}$ / Acc) | $p = 10^{-3}$ ($p_{L,\text{u}}$ / Acc) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| GSE Bilayer $6\times 6$ (baseline) | 144 (2.000) | 4 | 1512 + 560 = 2072 | `375.1` (`188.4/186.7`) | `0.0375` (79.6%) | `0.1831` (31.9%) | `0.3652` (10.2%) |
+| **PACF Bilayer BW $2\times 3$ (Zero-Hook)** | **114 (1.583)** | **2** | 1608 + 390 = **1998** | **`270.7`** (`127.7/143.0`) | **`0.0276` (80.0%)** | **`0.1254` (33.7%)** | **`0.2699` (11.4%)** |
+| **PACF Bilayer BW $3\times 3$ (Zero-Hook)** | **112 (1.556)** | **2** | 1560 + 380 = **1940** | **`285.2`** (`134.3/151.0`) | **`0.0295` (81.0%)** | **`0.1404` (35.1%)** | **`0.3036` (12.4%)** |
 
-Both PACF Bilayer tilings **strictly dominate GSE on 4/4 metrics**: up to **$-22.2\%$ fewer qubits**, **$-6.4\%$ fewer total CNOTs**, **higher shot acceptance**, and **$1.20\times\text{–}1.46\times$ lower post-selected logical error rate** across the entire noise range.
+> **Why BW $2\times 3$ beats BW $3\times 3$ despite 58 more CNOTs:** On internal weight-3 hopping edges inside a single patch $P_b$, a 2-qubit CNOT-ladder hook $Z_u Z_v = \bar{V}_u \bar{V}_v$ commutes with $S_{X,b}$ and escapes detection ($0.58\text{–}0.625\,p$/term), whereas on cross-boundary weight-5 edges $Z_u Z_v$ anticommutes with both adjacent $S_X$ checks ($0.37\text{–}0.39\,p$/term, $38\%$ lower per-term undetectable error). Thus $c_1(2\times 3) = 270.7 < c_1(3\times 3) = 285.2 < c_1(\text{GSE}) = 375.1$.
 
 ### B. $6\times 6$ Open Planar Hardware Chip (72 Spin-Orbitals, Zero Torus Wraparound)
 
 Using local 2-qubit corner repetition ($Z_c Z_{c'}$, $+4$ qubits total across the entire bilayer chip) closes the two open checkerboard corners per plane to maintain exact $100.0\%$ local 1Q error detection ($d = 2$) with zero periodic boundary connections:
 
-| Open Planar $6\times 6$ Architecture | $N_q$ (q/so) | $w(U)$ | CNOTs (Trotter + Syn) | $p = 10^{-4}$ ($p_L$ / Acc) | $p = 5\times 10^{-4}$ ($p_L$ / Acc) | $p = 10^{-3}$ ($p_L$ / Acc) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Open Planar GSE Bilayer $6\times 6$ * | 144 (2.000) | 4 | 1320 + 400 = 1720 | `0.0524` (84.1%) | `0.2534` (41.9%) | `0.4555` (17.8%) |
-| **Open Planar PACF Bilayer $2\times 3$** | **108 (1.500)** | **2** | 1288 + 304 = **1592** | **`0.0269` (83.9%)** | **`0.1301` (42.2%)** | **`0.2597` (17.8%)** |
+| Open Planar $6\times 6$ Architecture | $N_q$ (q/so) | $w(U)$ | CNOTs (Trotter + Syn) | Exact $c_1$ ($Z/X$) | $p = 10^{-4}$ ($p_{L,\text{u}}$ / Acc) | $p = 5\times 10^{-4}$ ($p_{L,\text{u}}$ / Acc) | $p = 10^{-3}$ ($p_{L,\text{u}}$ / Acc) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Open Planar GSE Bilayer $6\times 6$ * | 144 (2.000) | 4 | 1320 + 400 = 1720 | `523.3` (`251.3/272.0`) | `0.0524` (84.1%) | `0.2534` (41.9%) | `0.4555` (17.8%) |
+| **Open Planar PACF Bilayer $2\times 3$** | **108 (1.500)** | **2** | 1288 + 304 = **1592** | **`249.1`** (`117.6/131.5`) | **`0.0269` (83.9%)** | **`0.1301` (42.2%)** | **`0.2597` (17.8%)** |
 
-*\*Methodological note on Open Planar GSE:* On an open 2D grid, GSE boundary vertices with degree $<4$ retain unused local ports (weight 1–2). The open GSE baseline above measures all $(L-1)^2 = 25$ interior plaquettes per plane at the canonical $2.000$ q/so density without reducing boundary sites; even if boundary sites were pruned to single qubits in open GSE, the bulk qubit density remains $2.000$ q/so ($w(U)=4$) vs. PACF's **$1.500$ q/so ($w(U)=2$, $-7.4\%$ CNOTs, $1.75\times\text{–}1.95\times$ lower $p_L$)**.
+*\\*Methodological note on Open Planar GSE:* On an open 2D grid, GSE boundary vertices with degree $<4$ retain unused local ports (weight 1–2). The open GSE baseline above measures all $(L-1)^2 = 25$ interior plaquettes per plane at the canonical $2.000$ q/so density without reducing boundary sites; even if boundary sites were pruned to single qubits in open GSE, the bulk qubit density remains $2.000$ q/so ($w(U)=4$) vs. PACF's asymptotic **$1.583$ q/so** ($1.500$ at $6\times 6$, $w(U)=2$, $2.10\times$ lower $c_1$).
+
+### C. Idle-Noise Sensitivity & Exact Continuous Non-Clifford Evolution ($e^{-i\theta H}$)
+
+1. **Extraction Idle-Noise Sensitivity ($6\times 6$ Torus, $p = 5\times 10^{-4}$, $p_{\text{idle}} = p/10$ per $w_{S,\max}$ depth layer):**
+   - `GSE Torus` ($w_{S,\max}=8$): $p_{L,\text{union}} = 0.1824$ (`Z: 0.0932, X: 0.0892`), Acc `30.3%`
+   - **`PACF BW 2×3`** ($w_{S,\max}=13$): **`0.1423`** (`Z: 0.0687, X: 0.0735`), Acc **`30.8%`**
+   - **`PACF BW 3×3`** ($w_{S,\max}=19$): **`0.1485`** (`Z: 0.0706, X: 0.0779`), Acc **`31.2%`**
+2. **Exact `complex128` Continuous Non-Clifford Evolution (`src/non_clifford_dimer.py`, 2-site spinful Hubbard dimer, $\theta_t = 0.37$, $\theta_U = 0.53\text{ rad}$):**
+   - `GSE [[8,4,2]]` (`8q`, `w(U)=4`, `52` CNOTs): $1-F = 0.00066 \to 0.00427 \to 0.00585 \to 0.01582$ ($p \in [10^{-4}, 2\times 10^{-3}]$)
+   - **`PACF [[6,4,2]]`** (`6q`, `w(U)=2`, `32` CNOTs): **`0.00033 → 0.00130 → 0.00390 → 0.00954`** (**`1.50×–3.28×` lower true quantum state infidelity** and higher acceptance at every point!).
 
 ---
 
@@ -117,9 +127,10 @@ fermion-parity-qec/
 │   ├── fig1_pacf_architecture.pdf
 │   └── fig2_hubbard_benchmarks.pdf
 ├── src/
-│   ├── symplectic_core.py        # Exact F_2^{2N} Pauli algebra, RREF, commutant, logical basis
+│   ├── symplectic_core.py        # Exact F_2^{2N} Pauli algebra, RREF, commutant, explicit w=2 witness
 │   ├── encodings_d2.py           # All-XY DK, 3-Colored Brick-Wall PACF, Bilayer, Open Planar, GSE
-│   └── stim_benchmarks.py        # Zero-Hook Theorems A & B scheduler, DEM audit, Stim Hubbard benchmarks
+│   ├── stim_benchmarks.py        # Zero-Hook scheduler, exact CIs, analytical c1, idle-noise sensitivity
+│   └── non_clifford_dimer.py     # Exact complex128 continuous exp(-i theta H) Hubbard dimer benchmark
 ├── tests/
 │   └── verify_all_d2.py          # Single-command end-to-end verification suite
 └── results/

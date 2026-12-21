@@ -26,7 +26,7 @@
 \maketitle
 
 \begin{abstract}
-Simulating the two-dimensional spinful Fermi--Hubbard model on early fault-tolerant quantum processors requires simultaneously minimizing physical qubit density, logical operator Pauli weight, stabilizer weight, and circuit-level error rates. The Derby--Klassen compact encoding achieves $1.500$ qubits per spin-orbital and weight-$2$ on-site Hubbard-$U$ interactions, but suffers from code distance $d=1$ due to undetectable single-qubit $Z$ vertex errors. Conversely, the Generalized Superfast Encoding (GSE) on a square lattice provides local $d=2$ error detection at $2.000$ qubits per spin-orbital, but inflates every Hubbard-$U$ term to weight $4$. Here we introduce \emph{Parity-Augmented Compact Fermionic} (PACF) codes, an exact Clifford-isometric family built on the Derby--Klassen lattice that achieves certified circuit-level error detection ($d_{\mathrm{circ}}=2$ with zero flag qubits) at $1.556$ qubits per spin-orbital on periodic tori and $1.500$ qubits per spin-orbital on open planar $6\times 6$ chips with zero wraparound connections. Combining a periodic $2\times 2$ All-XY local phase gauge, cycle-3-colored brick-wall patches, spin-shared bilayer $X$-parity checks, and two flag-free Zero-Hook syndrome-extraction scheduling theorems, PACF retains exact weight-$2$ Hubbard-$U$ interactions ($-50\%$ vs.\ GSE) while reducing physical qubit count by $22.2\%\text{--}25.0\%$. Under circuit-level depolarizing noise in \texttt{Stim 1.16.0}, bilayer PACF simultaneously outperforms GSE across all four circuit-level metrics---physical qubits, total two-qubit gates, post-selection acceptance, and logical error rate ($1.20\times\text{--}1.95\times$ lower $p_L$)---and exhibits exactly $0/0$ undetectable single-fault logical hooks in \texttt{Stim}'s exact Detector Error Model. All constructions, theorems, and circuit benchmarks are independently reproducible via our open verification suite \texttt{fermion-parity-qec}.
+Simulating the two-dimensional spinful Fermi--Hubbard model on early fault-tolerant quantum processors requires co-designing fermionic encodings and error protection to simultaneously minimize physical qubit density, interaction Pauli weight, stabilizer overhead, and circuit-level error rates. The Derby--Klassen compact encoding achieves $1.500$ qubits per spin-orbital and weight-$2$ on-site Hubbard-$U$ interactions, but has code distance $d=1$ due to undetectable single-qubit $Z$ vertex errors. Conversely, the Generalized Superfast Encoding (GSE) on a square lattice provides local $d=2$ error detection at $2.000$ qubits per spin-orbital, but doubles every Hubbard-$U$ term to weight $4$. Here we introduce \emph{Parity-Augmented Compact Fermionic} (PACF) codes, an exact Clifford-isometric family centered on \emph{spin-shared bilayer parity}: sharing a single $X$-parity ancilla $a_P$ across spin-$\uparrow$ and spin-$\downarrow$ layers encodes $\bar{V}_{v\sigma}=Z_{v\sigma}Z_{a_P}$ so that the protection ancilla cancels algebraically out of every on-site interaction, $\bar{V}_{v\uparrow}\bar{V}_{v\downarrow}=Z_{v\uparrow}Z_{v\downarrow}$ ($w(U)=2$, $-50\%$ vs.\ GSE). Combined with a periodic $2\times 2$ All-XY local phase gauge, cycle-3-colored brick-wall patches, and two flag-free Zero-Hook scheduling theorems, PACF achieves exact certified $d_{\mathrm{circ}}=2$ ($0/0$ undetectable single-fault memory hooks in \texttt{Stim 1.16.0}) at $1.556\text{--}1.583$ qubits per spin-orbital asymptotically on periodic tori ($1.500$ q/so on a finite $6\times 6$ open planar chip with zero wraparound links, approaching $r_\infty = 19/12 \approx 1.583$ as $L\to\infty$). In Clifford-frame CNOT-ladder fault-propagation benchmarks ($6\times 6$ spinful Hubbard, with and without extraction idle noise), bilayer PACF reduces the exact first-order undetectable logical error coefficient $c_1$ by $1.32\times\text{--}2.10\times$ relative to GSE; we further derive analytically why $2\times 3$ patches outperform $3\times 3$ patches despite using more CNOTs via intra-patch $Z_u Z_v$ hooks, and confirm $1.50\times\text{--}3.28\times$ lower true continuous non-Clifford state infidelity ($e^{-i\theta H}$, $\theta_t=0.37$, $\theta_U=0.53$) on an exact $[[6,4,2]]$ vs.\ $[[8,4,2]]$ spinful Hubbard dimer.
 \end{abstract}
 
 \section{Introduction}
@@ -36,18 +36,18 @@ Quantum simulation of strongly correlated fermionic lattice models---most notabl
 \begin{equation}
 H = -t \sum_{\langle u,v\rangle,\sigma} \bigl(c_{u\sigma}^\dagger c_{v\sigma} + \mathrm{h.c.}\bigr) + U \sum_v n_{v\uparrow} n_{v\downarrow},
 \end{equation}
-is a leading candidate for early fault-tolerant quantum advantage. Mapping fermionic creation and annihilation operators onto qubits via non-local Jordan--Wigner or Bravyi--Kitaev transformations introduces $O(N)$ or $O(\log N)$ Pauli strings, motivating local fermion-to-qubit encodings~\cite{BravyiKitaev2002,VerstraeteCirac2005,Jiang2019,SetiaBravyi2019,Bausch2020,DerbyKlassen2021,ChienKlassen2022,XuChen2023}.
+is a leading candidate for early fault-tolerant quantum advantage. Mapping fermionic operators onto qubits via non-local Jordan--Wigner or Bravyi--Kitaev transformations introduces $O(N)$ or $O(\log N)$ Pauli strings, motivating local fermion-to-qubit encodings~\cite{BravyiKitaev2002,VerstraeteCirac2005,Jiang2019,SetiaBravyi2019,Bausch2020,DerbyKlassen2021,ChienKlassen2022,XuChen2023}.
 
-In the early fault-tolerant regime ($100\text{--}1{,}000$ physical qubits), local fermionic encodings face a sharp multi-objective tension between qubit density $r = N_q / N_{\mathrm{modes}}$, logical operator weight, stabilizer weight, physical connectivity, and circuit-level error suppression. The Derby--Klassen (DK) compact encoding~\cite{DerbyKlassen2021} achieves $r = 1.500$ qubits/spin-orbital, weight-$3$ nearest-neighbor hopping, and weight-$2$ Hubbard-$U$ interactions, while detecting face errors and $X_v$ vertex errors~\cite{Bausch2020}; however, its code distance remains $d = 1$ because every single-qubit $Z_v$ error on a vertex qubit commutes with all weight-$8$ white-plaquette stabilizers and acts as an undetectable logical parity flip $V_v = Z_v$. Super-compact encodings push the density down to $r = 1.25$~\cite{XuChen2023}, likewise at $d = 1$. Conversely, the Generalized Superfast Encoding (GSE)~\cite{SetiaBravyi2019} lifts the distance to local $d = 2$ (with weight-$8$ loop stabilizers on a $4$-valent square lattice), but requires $r = 2.000$ qubits/spin-orbital and doubles the on-site Hubbard-$U$ interaction weight from $2$ to $4$ ($6$ CNOTs per site).
+In the early fault-tolerant regime ($100\text{--}1{,}000$ physical qubits), local fermionic encodings face a sharp multi-objective trade-off between qubit density $r = N_q / N_{\mathrm{modes}}$, logical operator weight, stabilizer weight, physical connectivity, and circuit-level error suppression. The Derby--Klassen (DK) compact encoding~\cite{DerbyKlassen2021} achieves $r = 1.500$ qubits/spin-orbital, weight-$3$ nearest-neighbor hopping, and weight-$2$ Hubbard-$U$ interactions, while detecting face errors and $X_v$ vertex errors~\cite{Bausch2020}; however, its code distance remains $d = 1$ because every single-qubit $Z_v$ error on a vertex qubit commutes with all weight-$8$ white-plaquette stabilizers and acts as an undetectable logical parity flip $V_v = Z_v$. Super-compact encodings push the density down to $r = 1.25$~\cite{XuChen2023}, likewise at $d = 1$. Conversely, the Generalized Superfast Encoding (GSE)~\cite{SetiaBravyi2019} lifts the distance to local $d = 2$ (with weight-$8$ loop stabilizers on a $4$-valent square lattice), but requires $r = 2.000$ qubits/spin-orbital and doubles the on-site Hubbard-$U$ interaction weight from $2$ to $4$ ($6$ CNOTs per site).
 
-Recent literature from 2024--2026 has explored automated search over hardware-tailored and bilayer homomorphisms~\cite{ChienKlassen2022} as well as high-distance error-correcting fermionic mappings: brute-force and Clifford-deformed encodings for $d \le 7$~\cite{Simkovic2024}, systematic distance-scaling stabilizer codes via $\mathbb{Z}_2$ lattice gauge theory~\cite{Xu2024}, arbitrary-distance topological-defect / perforated surface-code embeddings with bounded stabilizer weight $4\text{--}6$~\cite{Algaba2025}, and constant-weight even-distance GSE memory demonstrations at $d=6$ ($[[48,8,6]]$, $r=6.0$) and $d=8$ ($[[64,8,8]]$, $r=8.0$)~\cite{BrownHeitritter2026}. While these high-distance families establish asymptotic scalability, their qubit densities ($r \approx 2.5\text{--}10.5$ qubits/mode) remain demanding for near-term hardware targeting $6\times 6$ to $12\times 12$ spinful Hubbard registers.
+Recent literature from 2024--2026 has explored automated search over hardware-tailored and bilayer homomorphisms~\cite{ChienKlassen2022} as well as high-distance error-correcting fermionic mappings: brute-force and Clifford-deformed encodings for $d \le 7$~\cite{Simkovic2024}, systematic distance-scaling stabilizer codes via $\mathbb{Z}_2$ lattice gauge theory~\cite{Xu2024}, arbitrary-distance topological-defect / perforated surface-code embeddings (which also encode two spin modes locally inside a single surface-code defect with bounded weight-$4\text{--}6$ stabilizers at $O(d^2)$ qubit overhead)~\cite{Algaba2025}, and constant-weight even-distance GSE memory demonstrations at $d=6$ ($[[48,8,6]]$, $r=6.0$) and $d=8$ ($[[64,8,8]]$, $r=8.0$)~\cite{BrownHeitritter2026}. While these high-distance families establish asymptotic scalability, their qubit densities ($r \approx 2.5\text{--}10.5$ qubits/mode) remain demanding for near-term hardware targeting $6\times 6$ to $12\times 12$ spinful Hubbard registers.
 
-In this work, we close the gap at the compact error-detecting frontier ($d = 2$) with four self-contained contributions:
+In this work, we target the compact error-detecting frontier ($d = 2$) through four self-contained contributions:
 \begin{enumerate}
-    \item \textbf{Periodic $2\times 2$ All-XY Local Phase Gauge:} Single-qubit phase rotations $S_v = \sqrt{Z_v}$ on odd lattice columns convert $100\%$ of horizontal and vertical DK edges into mixed $X_u Y_v / Y_u X_v$ operators, unlocking exact $Z_a^2 = I$ ancilla cancellation on every internal hopping edge of an $X$-parity patch (reducing average hopping weight from $3.88$ to $3.33$).
-    \item \textbf{Cycle-3-Colored Brick-Wall Patches, Spin-Shared Bilayer Parity \& Open Planar Closure:} Sharing one $X$-parity ancilla per spatial patch across spin-$\uparrow$ and spin-$\downarrow$ planes cancels the ancilla identically from every Hubbard-$U$ term ($\bar{V}_{v\uparrow}\bar{V}_{v\downarrow} = Z_{v\uparrow}Z_{v\downarrow}$, $w(U) = 2$), achieving exact $d = 2$ at $r = 1.556$ q/so on periodic tori (strictly capping $w_{\mathrm{plq},\max}=10$ for all even $L$) and $r = 1.500$ q/so on an open planar $6\times 6$ chip with zero wraparound links.
-    \item \textbf{Exact Structural Lower Bound \& Zero-Hook Scheduling Theorems:} We prove a Tanner-degree lower bound $\bar{w}_S \ge 2 N_q / M_S$ ($\ge \frac{2r}{r - k/N_{\mathrm{modes}}}$ for minimal generating sets), and derive two flag-free CNOT scheduling theorems (Face-Bracketed Plaquette Ordering and Anti-Black-Plaquette $S_X$ Ordering) that eliminate $100\%$ of undetectable weight-$1$ logical hooks in \texttt{Stim}'s exact Detector Error Model ($0/0$ hooks $\implies$ exact $d_{\mathrm{circ}} = 2$ with zero flag qubits).
-    \item \textbf{Circuit-Level Benchmarks:} Under live circuit-level depolarizing noise in \texttt{Stim 1.16.0}, bilayer PACF dominates GSE simultaneously on physical qubits, total CNOTs, shot acceptance, and logical error rate ($1.20\times\text{--}1.95\times$ lower $p_L$) on both periodic and open planar $6\times 6$ spinful Hubbard lattices.
+    \item \textbf{Spin-Shared Bilayer Parity ($w(U)=2$) \& All-XY Local Phase Gauge:} Sharing one $X$-parity ancilla $a_P$ per spatial patch across spin-$\uparrow$ and spin-$\downarrow$ layers causes $a_P$ to cancel identically from every on-site interaction ($\bar{V}_{v\uparrow}\bar{V}_{v\downarrow} = Z_{v\uparrow}Z_{v\downarrow}$, $w(U) = 2$), while single-qubit phase rotations $S_v = \sqrt{Z_v}$ on odd columns convert $100\%$ of DK edges into mixed $X_u Y_v / Y_u X_v$ terms to activate internal hopping cancellation ($w_{\mathrm{hop}} = 3.33$).
+    \item \textbf{Cycle-3-Colored Brick-Wall Tiling \& Finite-Size Open Planar Scaling:} Proper 3-coloring of band offsets caps $w_{\mathrm{plq},\max}=10$ for all even periodic tori $L$ ($r = 1.556$ for $3\times 3$, $1.583$ for $2\times 3$). On open planar chips with zero wraparound links, $2\times 3$ patches achieve $r = 1.500$ on $6\times 6$ ($108$ qubits), $1.521$ on $12\times 12$, and $1.537$ on $18\times 18$, approaching $r_\infty = 19/12 \approx 1.583$ asymptotically.
+    \item \textbf{Tanner Bound, Flag-Free Zero-Hook Scheduling \& Exact First-Order $c_1$ Analysis:} We prove a Tanner stabilizer-weight lower bound $\bar{w}_S \ge 2 N_q / M_S$, establish two Zero-Hook scheduling theorems certifying $0/0$ weight-$1$ DEM hooks across all $7$ benchmarked configurations ($d_{\mathrm{circ}} = 2$, zero flags), and derive analytically why $2\times 3$ patches achieve a lower first-order Trotter error coefficient $c_1$ than $3\times 3$ patches despite using more CNOTs.
+    \item \textbf{Clifford-Frame + Idle-Noise + Exact Non-Clifford Continuous Verification:} We report separate $Z/X$-sector rates with exact Clopper--Pearson $95\%$ confidence intervals in \texttt{Stim 1.16.0} (including an idle-noise sensitivity audit scaled by $w_{S,\max}$), and verify that the advantage persists in exact continuous non-Clifford evolution $e^{-i\theta H}$ ($\theta_t = 0.37$, $\theta_U = 0.53$) on a spinful Hubbard dimer.
 \end{enumerate}
 
 \begin{figure*}[t]
@@ -63,33 +63,33 @@ In this work, we close the gap at the compact error-detecting frontier ($d = 2$)
 \subsection{Periodic $2\times 2$ All-XY Local Phase Gauge}
 Let $G = (V, E)$ be an even $L\times L$ square lattice with checkerboard black faces ($r+c$ even, each hosting one face qubit $f$) and white faces ($r+c$ odd, hosting weight-$8$ loop stabilizers $S_{\mathrm{plq}}$). In the canonical Derby--Klassen encoding~\cite{DerbyKlassen2021}, vertex operators are $V_v = Z_v$, horizontal edges carry pure $X_u X_v X_f$ or $Y_u Y_v X_f$, and vertical edges carry mixed $X_u Y_v Y_f$.
 
-Suppose we augment a spatial patch $P \subset V$ with one ancilla qubit $a$ initialized in $|+\rangle_a$ via the Clifford isometry
+Augmenting a spatial patch $P \subset V$ with one ancilla qubit $a$ initialized in $|+\rangle_a$ via the Clifford isometry
 \begin{equation}
 \label{eq:isometry}
-Z_v \mapsto Z_v Z_a, \qquad X_v \mapsto X_v, \qquad Y_v \mapsto Y_v Z_a \quad (\forall v \in P),
+Z_v \mapsto Z_v Z_a, \qquad X_v \mapsto X_v, \qquad Y_v \mapsto Y_v Z_a \quad (\forall v \in P)
 \end{equation}
-introducing the local $X$-parity stabilizer $S_{X,P} = X_a \prod_{v\in P} X_v$. Because the two fermionic hopping terms on edge $e=(u,v)$ are $E_{uv} V_v$ and $V_u E_{uv}$, a \emph{pure} internal edge ($X_u X_v$ or $Y_u Y_v$) carries an odd number of $Y/Z$ factors on $P$ in both terms and fails to cancel $Z_a$ (yielding hopping weights $(4,4)$, mean $4.00$). By contrast, a \emph{mixed} internal edge ($X_u Y_v$ or $Y_u X_v$) carries $Z_a^2 = I$ in both hopping terms, reducing hopping weights to $(3,3)$ (mean $3.00$) internally and $(3,5)$ (mean $4.00$) across patch boundaries.
+introduces the local $X$-parity stabilizer $S_{X,P} = X_a \prod_{v\in P} X_v$. Because the two fermionic hopping terms on edge $e=(u,v)$ are $E_{uv} V_v$ and $V_u E_{uv}$, a \emph{pure} internal edge ($X_u X_v$ or $Y_u Y_v$) carries an odd number of $Y/Z$ factors on $P$ in both terms and fails to cancel $Z_a$ (weights $(4,4)$, mean $4.00$). By contrast, a \emph{mixed} internal edge ($X_u Y_v$ or $Y_u X_v$) carries $Z_a^2 = I$ in both hopping terms, reducing hopping weights to $(3,3)$ (mean $3.00$) internally and $(3,5)$ (mean $4.00$) across patch boundaries.
 
 \begin{theorem}[Periodic $2\times 2$ All-XY Local Phase Gauge]
 \label{thm:allxy}
 Applying the single-qubit Clifford phase rotation $S_v = \sqrt{Z_v}$ ($X_v \leftrightarrow Y_v$, $Z_v \mapsto Z_v$) to all vertices in odd columns ($c \equiv 1 \pmod{2}$) preserves all fermionic anticommutation relations, preserves $V_v = Z_v$ and all weight-$8$ white-plaquette stabilizers, and converts $100\%$ of horizontal and vertical lattice edges into strictly mixed $X_u Y_v / Y_u X_v$ form.
 \end{theorem}
 \begin{proof}
-Every horizontal edge connects an even column to an odd column; applying $S_v$ to the odd-column endpoint maps $X_u X_v \mapsto X_u Y_v$ and $Y_u Y_v \mapsto Y_u X_v$. Every vertical edge connects two vertices in the same column; applying $S_v$ to both endpoints on odd columns swaps $X_u Y_v \mapsto Y_u X_v$, leaving $100\%$ of vertical edges mixed. Because $S_v$ is a single-qubit Clifford diagonal in $Z$, all symplectic inner products, vertex operators $V_v = Z_v$, and white-plaquette Pauli weights remain invariant.
+Every horizontal edge connects an even column to an odd column; applying $S_v$ to the odd-column endpoint maps $X_u X_v \mapsto X_u Y_v$ and $Y_u Y_v \mapsto Y_u X_v$. Every vertical edge connects two vertices in the same column; applying $S_v$ to both endpoints on odd columns swaps $X_u Y_v \mapsto Y_u X_v$, leaving $100\%$ of vertical edges mixed. Because $S_v$ is diagonal in $Z$, all symplectic inner products, vertex operators $V_v = Z_v$, and white-plaquette Pauli weights remain invariant.
 \end{proof}
 
-\subsection{Odd-Intersection Brick-Wall Patches \& Tanner Bound}
-Under the isometry~\eqref{eq:isometry}, a white plaquette $W$ touching $m_P = |W \cap P|$ vertices of patch $P$ acquires the ancilla factor $Z_a^{m_P \bmod 2}$ (since every vertex on a white plaquette contributes a $Z$ factor in the loop product of edge operators).
+\subsection{Cycle-3-Colored Brick-Wall Patches \& Tanner Bound}
+Under~\eqref{eq:isometry}, a white plaquette $W$ touching $m_P = |W \cap P|$ vertices of patch $P$ acquires the ancilla factor $Z_a^{m_P \bmod 2}$.
 
 \begin{lemma}[Cycle-3-Colored Brick-Wall Lemma]
 \label{lem:brickwall}
-Let $P_1, \dots, P_B$ partition an even $L\times L$ torus into $m = L/p_h \ge 2$ horizontal bands of $p_h \times p_w$ rectangles ($p_h \ge 2$, $p_w \ge 3$ odd, with $p_h \mid L$ and $p_w \mid L$). Assign column offsets $c_b \in \mathbb{Z}_{p_w}$ to band $b \in \{0,\dots,m-1\}$ via a proper coloring of the cycle $C_m$ ($c_b \not\equiv c_{(b+1)\bmod m} \pmod{p_w}$, which always exists because $\chi(C_m) \le 3 \le p_w$; explicitly $c_b = b \bmod 2$, setting $c_{m-1} = 2$ when $m$ is odd). Then every white plaquette $W$ intersects either $0$ or $2$ patches with odd cardinality, strictly capping the encoded white-plaquette weight at $w_{\mathrm{plq},\max} = 10$ for every valid lattice size $L$.
+Let $P_1, \dots, P_B$ partition an even $L\times L$ torus into $m = L/p_h \ge 2$ horizontal bands of $p_h \times p_w$ rectangles ($p_h \ge 2$, $p_w \ge 3$ odd, with $p_h \mid L$ and $p_w \mid L$). Assign column offsets $c_b \in \mathbb{Z}_{p_w}$ to band $b \in \{0,\dots,m-1\}$ via a proper coloring of the cycle $C_m$ ($c_b \not\equiv c_{(b+1)\bmod m} \pmod{p_w}$, which always exists since $\chi(C_m) \le 3 \le p_w$; explicitly $c_b = b \bmod 2$, setting $c_{m-1} = 2$ when $m$ is odd). Then every white plaquette $W$ intersects either $0$ or $2$ patches with odd cardinality, strictly capping the encoded white-plaquette weight at $w_{\mathrm{plq},\max} = 10$ for every valid lattice size $L$.
 \end{lemma}
 \begin{proof}
-Any $2\times 2$ white plaquette $W$ lying inside a single band touches either $1$ patch (intersection $4$, even) or $2$ horizontally adjacent patches (intersections $2+2$, both even), acquiring $0$ ancilla factors (weight $8$). Any $W$ straddling the horizontal seam between bands $b$ and $b+1$ has $c_b \not\equiv c_{b+1} \pmod{p_w}$ with $p_w \ge 3$; hence at most one of its two rows can cross a vertical seam, yielding patch intersections $(2,2)$ (0 odd $\implies$ weight $8$) or $(2,1,1)$ (2 odd $\implies$ weight $10$). No $4$-patch corner intersection can occur.
+Any $2\times 2$ white plaquette $W$ lying inside one band touches either $1$ patch (intersection $4$, even) or $2$ horizontally adjacent patches ($2+2$, both even), acquiring $0$ ancillas (weight $8$). Any $W$ straddling the horizontal seam between bands $b$ and $b+1$ satisfies $c_b \not\equiv c_{b+1} \pmod{p_w}$ with $p_w \ge 3$; hence at most one of its two rows crosses a vertical seam, giving patch intersections $(2,2)$ ($0$ odd $\implies$ weight $8$) or $(2,1,1)$ ($2$ odd $\implies$ weight $10$). No $4$-patch corner intersection occurs.
 \end{proof}
 
-Every single-qubit Pauli on any face qubit ($X_f, Y_f, Z_f$) and every $X_v$ on a vertex qubit is already detected by the white plaquettes $S_{\mathrm{plq}}$. Every $Z_v, Y_v, Z_a, Y_a$ anticommutes with $S_{X,P}$, and every $X_a$ anticommutes with at least two white plaquettes at the odd-intersection corners of $P$. Combined with the weight-$2$ logical operator $\bar{V}_v = Z_v Z_a$, this establishes exact code distance $d = 2$ for every compatible $L$.
+Every single-qubit Pauli on any face qubit ($X_f, Y_f, Z_f$) and every $X_v$ on a vertex qubit anticommutes with at least one white plaquette $S_{\mathrm{plq}}$. Every $Z_v, Y_v, Z_a, Y_a$ anticommutes with $S_{X,P}$, and every $X_a$ anticommutes with at least two white plaquettes at the odd-intersection corners of $P$. Together with an explicit nontrivial weight-$2$ logical witness ($\bar{V}_v = Z_v Z_a$, verified programmatically for every instance), this proves exact code distance $d = 2$.
 
 \begin{proposition}[Tanner Stabilizer-Weight Lower Bound]
 \label{prop:tanner}
@@ -98,30 +98,29 @@ For any $d \ge 2$ stabilizer fermionic encoding on $N_q = r N_{\mathrm{modes}}$ 
 \label{eq:tanner}
 \bar{w}_S \;\ge\; \frac{2 N_q}{M_S}.
 \end{equation}
-In particular, for any minimal (independent) generating set of an encoding with $k$ logical fermionic modes ($M_S = N_q - k$), $\bar{w}_S \ge \frac{2r}{r - k/N_{\mathrm{modes}}}$, approaching $\frac{2r}{r-1}$ as $k / N_{\mathrm{modes}} \to 1$.
+For any minimal (independent) generating set of an encoding with $k$ logical fermionic modes ($M_S = N_q - k$), $\bar{w}_S \ge \frac{2r}{r - k/N_{\mathrm{modes}}} \to \frac{2r}{r-1}$ as $k / N_{\mathrm{modes}} \to 1$.
 \end{proposition}
 \begin{proof}
-Distance $d \ge 2$ requires every single-qubit Pauli ($X_q, Y_q, Z_q$) to anticommute with at least one stabilizer generator, so every qubit $q \in \{1,\dots,N_q\}$ must be supported by at least two distinct non-commuting Pauli types across the $M_S$ generators (Tanner degree $\ge 2$). Summing degrees across all $N_q$ qubits gives $M_S \bar{w}_S \ge 2 N_q$, yielding Eq.~\eqref{eq:tanner}.
+Distance $d \ge 2$ requires every single-qubit Pauli ($X_q, Y_q, Z_q$) to anticommute with at least one stabilizer generator, so every qubit $q$ must be touched by at least two distinct non-commuting Pauli types across the $M_S$ generators (Tanner degree $\ge 2$). Summing degrees across all $N_q$ qubits yields $M_S \bar{w}_S \ge 2 N_q$.
 \end{proof}
-On our $6\times 6$ open planar bilayer chip ($N_q=108$, $k=72$, $r=1.500$, $M_S=36$), Eq.~\eqref{eq:tanner} requires $\bar{w}_S \ge 6.00$; PACF achieves $\bar{w}_S = 8.44$ with strictly local 2D checks and $w(U) = 2$.
 
-\subsection{Spin-Shared Bilayer Parity ($w(U)=2$) \& Open Planar Chip ($1.500$ q/so)}
-For spinful 2D Fermi--Hubbard models ($\sigma \in \{\uparrow, \downarrow\}$), sharing a single patch ancilla $a_P$ across both spin layers via $S_{X,P} = X_{a_P}\prod_{v\in P} X_{v\uparrow} X_{v\downarrow}$ yields:
+\subsection{Spin-Shared Bilayer Parity ($w(U)=2$) \& Open Planar Scaling}
+For spinful 2D Fermi--Hubbard models ($\sigma \in \{\uparrow, \downarrow\}$), sharing a single patch ancilla $a_P$ across both spin layers via $S_{X,P} = X_{a_P}\prod_{v\in P} X_{v\uparrow} X_{v\downarrow}$ establishes our central co-design mechanism:
 \begin{theorem}[Exact Bilayer Hubbard-$U$ Cancellation]
 \label{thm:hubbard_u}
-Under spin-shared bilayer PACF, every on-site density-density interaction cancels the patch ancilla identically:
+Under spin-shared bilayer PACF, the protection ancilla cancels identically out of every on-site density-density interaction:
 \begin{equation}
 \bar{V}_{v\uparrow}\bar{V}_{v\downarrow} = (Z_{v\uparrow} Z_{a_P})(Z_{v\downarrow} Z_{a_P}) = Z_{v\uparrow} Z_{v\downarrow}, \qquad w(U) = 2,
 \end{equation}
-cutting Hubbard-$U$ interaction weight by $50\%$ relative to bilayer GSE ($w(U) = 4$) and lowering total qubit density on a periodic torus to $r = 1.5 + \frac{1}{2p}$ ($1.583$ q/so for $2\times 3$ patches; $1.556$ q/so for $3\times 3$ patches).
+cutting Hubbard-$U$ interaction weight by $50\%$ relative to bilayer GSE ($w(U) = 4$) and lowering total qubit density on a periodic torus to $r = 1.5 + \frac{1}{2p}$ ($1.5833$ q/so for $2\times 3$ patches; $1.5556$ q/so for $3\times 3$ patches).
 \end{theorem}
 
-To remove all periodic wraparound links on physical hardware, we prune boundary faces incident to fewer than $2$ edges on an open $L\times L$ square grid (retaining $13$ active black faces per plane on $6\times 6$, vs.\ $18$ on a torus), complete the open boundary loop stabilizer ($13$ plaquette/loop checks per plane), partition vertices into $6$ unshifted $2\times 3$ spin-shared patches, and close the remaining $4$ unprotected corner $X/Y$ single-qubit errors (two per spin layer) with $4$ local weight-$2$ repetition checks $Z_c Z_{b_c}$. On an open planar $6\times 6$ spinful chip ($72$ spin-orbitals), this requires $2(36+13) + 4 + 6 = 108$ physical qubits ($r = 1.500$ q/so, zero wraparound links, $k=72$, $36$ independent local stabilizers) with exact certified local $d = 2$ ($324/324$ single-qubit Paulis detected). Because the $6\times 6$ open patches are unshifted, the central interior white plaquette meets $4$ patches ($w_{\mathrm{plq},\max}=12$) and the two corner-bearing $S_{X,P}$ checks have weight $15$ ($w_{S,\max}=15$).
+To remove all periodic wraparound links on open planar grids, we prune boundary faces incident to fewer than $2$ edges on an open $L\times L$ lattice (retaining $13$ active black faces per plane on $6\times 6$), partition vertices into unshifted $2\times 3$ spin-shared patches, and close the $4$ unprotected corner $X/Y$ single-qubit errors (two per spin layer) with $4$ local weight-$2$ repetition checks $Z_c Z_{b_c}$. On $6\times 6$ ($72$ spin-orbitals), this requires $2(36+13) + 4 + 6 = 108$ qubits ($r = 1.5000$ q/so, $k=72$, $36$ independent stabilizers, $w_{\mathrm{plq},\max}=12$, $w_{S,\max}=15$). Because pruning boundary faces saves $O(L)$ qubits on the perimeter, the density is finite-size dependent: $r = 1.5000$ at $L=6$ ($108/72$), $r = 1.5208$ at $L=12$ ($438/288$), and $r = 1.5370$ at $L=18$ ($996/648$), approaching the bulk asymptotic limit $r_\infty = \frac{3}{2} + \frac{1}{12} = \frac{19}{12} \approx 1.5833$ as $L\to\infty$ (or $r_\infty = 1.5556$ for $3\times 3$ patches)---still $20.8\%\text{--}22.2\%$ below GSE's $2.000$ asymptotically. We note explicitly that pruning boundary faces introduces one outer boundary loop stabilizer whose weight scales as $O(L)$ ($7$ at $L=6$, $22$ at $L=12$); retaining the $O(L)$ boundary face qubits restores strict $O(1)$ stabilizer weight at all $L$ with the same asymptotic density $r_\infty$.
 
 \section{Zero-Hook Syndrome-Extraction Scheduling ($d_{\mathrm{circ}} = 2$)}
 \label{sec:zerohook}
 
-Naively measuring weight-$10$ encoded plaquettes $\bar{S}_{\mathrm{plq}}$ and patch checks $S_{X,P}$ introduces single-fault hook errors that propagate weight-$2$ logical operators ($\bar{V}_v = Z_v Z_a$, $\bar{V}_u \bar{V}_v = Z_u Z_v$, or internal black-plaquette $X$-loops $\prod_{v\in\partial f} X_v$), degrading circuit distance from $d_{\mathrm{circ}}=2$ to $d_{\mathrm{circ}}=1$. We eliminate $100\%$ of these hooks with zero flag qubits via two exact scheduling rules (illustrated in Fig.~\ref{fig:architecture}b):
+Naively measuring weight-$10$ encoded plaquettes $\bar{S}_{\mathrm{plq}}$ and patch checks $S_{X,P}$ introduces single-fault hook errors that propagate weight-$2$ logical operators ($\bar{V}_v = Z_v Z_a$, $\bar{V}_u \bar{V}_v = Z_u Z_v$, or internal black-plaquette $X$-loops $\prod_{v\in\partial f} X_v$), degrading $d_{\mathrm{circ}}$ from $2$ to $1$. We eliminate $100\%$ of these hooks with zero flag qubits via two scheduling rules (Fig.~\ref{fig:architecture}b):
 
 \begin{theorem}[Face-Bracketed Plaquette Zero-Hook Theorem]
 \label{thm:face_bracket}
@@ -134,28 +133,20 @@ Then every proper prefix (length $1$ to $w-1$) contains $1$, $2$, or $3$ face qu
 
 \begin{theorem}[Anti-Black-Plaquette $S_X$ Scheduling]
 \label{thm:sx_sched}
-For a $3\times 3$ brick-wall patch $P$ containing two internal black faces $\partial f_1, \partial f_2$, placing the ancilla $a_P$ in the middle and ordering vertices so no prefix or suffix equals $\partial f_1$, $\partial f_2$, or $\partial f_1 \triangle \partial f_2$ (e.g., placing corners $(0,0), (2,0)$ at the start and $(0,2), (2,2)$ at the end) eliminates all $X$-sector logical hooks with zero flag qubits.
+For a $3\times 3$ brick-wall patch $P$ containing two internal black faces $\partial f_1, \partial f_2$, placing the ancilla $a_P$ in the middle and ordering vertices so no prefix or suffix equals $\partial f_1$, $\partial f_2$, or $\partial f_1 \triangle \partial f_2$ eliminates all $X$-sector logical hooks with zero flag qubits.
 \end{theorem}
 
-\section{Circuit-Level Benchmarks in Stim 1.16.0}
+\section{Circuit-Level, Idle-Noise \& Non-Clifford Benchmarks}
 \label{sec:benchmarks}
 
-We validate all encodings end-to-end in \texttt{Stim 1.16.0} under two exact circuit-level depolarizing benchmarks (all results transcribed directly from \texttt{results/verified\_d2\_results.json}, reproducible via \texttt{python tests/verify\_all\_d2.py}):
-\begin{itemize}
-    \item \emph{Zero-Hook Quantum Memory (Table~\ref{tab:algebra}):} All $N_q$ data qubits receive \texttt{DEPOLARIZE1($p$)} followed by noisy scheduled ancilla syndrome extraction with \texttt{DEPOLARIZE2($p$)} on every CX/CZ/CY gate, \texttt{DEPOLARIZE1($p/10$)} on ancilla $H$ gates, and \texttt{X\_ERROR($2p$)} on ancilla reset and measurement. Logical error rate is evaluated via the union bound $p_L = p_L^{(Z)} + p_L^{(X)}$ across complete commuting bases of all $k_L$ logical $Z$ and $X$ observables ($50{,}000$ shots/sector $= 100{,}000$ shots/pt).
-    \item \emph{Spinful $6\times 6$ 2D Hubbard Trotter Layer (Table~\ref{tab:trotter} and Fig.~\ref{fig:benchmarks}):} Every hopping Pauli string ($E_{uv}V_v$, $V_u E_{uv}$), density term ($V_v$), and on-site Hubbard-$U$ term ($V_{v\uparrow}V_{v\downarrow}$) is compiled into its exact Clifford basis-change + physical CNOT ladder + pivot-gate noise proxy (\texttt{DEPOLARIZE1($p/10$)} at the pivot, \texttt{DEPOLARIZE2($p$)} on every CNOT, $p_{\mathrm{idle}}=0$ during Trotter) followed by noisy ancilla syndrome extraction ($25{,}000$ shots/sector $= 50{,}000$ shots/pt).
-\end{itemize}
+All results below are transcribed directly from \texttt{results/verified\_d2\_results.json} and independently reproduced via \texttt{python tests/verify\_all\_d2.py} (also executed automatically in GitHub Actions CI). To avoid ambiguity in aggregate logical error definitions, we report $Z$-sector ($p_{L,Z}$) and $X$-sector ($p_{L,X}$) post-selected failure rates separately with exact two-sided $95\%$ Clopper--Pearson confidence intervals, together with their union-bound sum $p_{L,\mathrm{union}} = p_{L,Z} + p_{L,X}$ (which upper-bounds the joint logical failure probability while potentially double-counting simultaneous $X/Z$ failures).
 
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.98\textwidth]{fig2_hubbard_benchmarks.pdf}
-    \caption{Live \texttt{Stim 1.16.0} circuit-level benchmarks on $6\times 6$ spinful 2D Fermi--Hubbard lattices ($72$ spin-orbitals, $50{,}000$ shots/point). (a) Post-selected logical error rate $p_L$ versus physical 2Q gate error rate $p$ on periodic tori and open planar chips. (b) Relative physical resource and logical error cost normalized to the canonical GSE bilayer torus baseline ($100\%$): all three PACF variants strictly dominate GSE across qubits, Hubbard-$U$ weight, total CNOTs, and $p_L$.}
-    \label{fig:benchmarks}
-\end{figure*}
+\subsection{Complete Zero-Hook Memory Certification (All 7 Table-1 Codes)}
+Under memory depolarizing noise (\texttt{DEPOLARIZE1($p$)} on all $N_q$ data qubits, \texttt{DEPOLARIZE2($p$)} on CX/CZ/CY, \texttt{DEPOLARIZE1($p/10$)} on ancilla $H$, \texttt{X\_ERROR($2p$)} on reset/measurement), \texttt{Stim 1.16.0} certifies exactly \textbf{$0/0$ undetectable weight-$1$ DEM hooks} ($d_{\mathrm{circ}}=2$, zero flags) across \textbf{all seven} Table~\ref{tab:algebra} configurations (plus $4\times 4$ Z-tetromino). At $p=5\times 10^{-4}$ ($50{,}000$ shots/sector), $6\times 6$ PACF 1-Spin BW $3\times 3$ observes $0$ failures across $42{,}260$ accepted shots per sector (exact one-sided $95\%$ Clopper--Pearson upper bound $p_{L,Z}, p_{L,X} \le 7.09\times 10^{-5}$, or $\le 3.54\times 10^{-5}$ pooled over $84{,}520$ accepted shots) and retains $71.4\%$ of shots at $p=10^{-3}$ versus GSE's $61.1\%$.
 
 \begin{table}[t]
 \centering
-\caption{Exact algebraic and Zero-Hook DEM certification ($6\times 6$ lattices, \texttt{Stim 1.16.0}). All PACF codes achieve $0/0$ undetectable weight-$1$ DEM hooks ($d_{\mathrm{circ}} = 2$ exact, zero flags).}
+\caption{Exact algebraic (with explicit weight-$2$ logical witness) and Zero-Hook DEM certification across all $7$ $6\times 6$ configurations (\texttt{Stim 1.16.0}). All achieve $0/0$ undetectable weight-$1$ DEM hooks ($d_{\mathrm{circ}} = 2$, zero flags).}
 \label{tab:algebra}
 \scriptsize
 \begin{tabular}{lccccc}
@@ -174,50 +165,100 @@ GSE Bilayer Torus & 144 (2.000) & 3.00 & 4 & 8 / 8 & 0 / 0 \\
 \end{tabular}
 \end{table}
 
+\subsection{Clifford-Frame CNOT-Ladder Benchmark & Analytical First-Order $c_1$}
+In Table~\ref{tab:trotter} and Fig.~\ref{fig:benchmarks}, every hopping, density, and Hubbard-$U$ Pauli string of a $6\times 6$ spinful Fermi--Hubbard Trotter layer ($72$ spin-orbitals) is compiled into its Clifford basis-change + physical CNOT ladder + noisy pivot proxy (\texttt{DEPOLARIZE1($p/10$)} at the pivot, \texttt{DEPOLARIZE2($p$)} on every CNOT) followed by noisy ancilla syndrome extraction ($25{,}000$ shots/sector). This Clifford-frame benchmark isolates circuit-level Pauli fault propagation through the CNOT ladders (genuine continuous non-Clifford evolution $e^{-i\theta H}$ is tested directly in Sec.~\ref{sec:nonclifford}).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig2_hubbard_benchmarks.pdf}
+    \caption{Live \texttt{Stim 1.16.0} Clifford-frame CNOT-ladder fault-propagation benchmarks on $6\times 6$ spinful 2D Fermi--Hubbard lattices ($72$ spin-orbitals, $25{,}000$ shots/sector). (a) Union-bound post-selected logical error metric $p_{L,\mathrm{union}} = p_{L,Z} + p_{L,X}$ versus physical 2Q gate error $p$. (b) Relative physical resource and logical error cost normalized to the GSE bilayer torus baseline ($100\%$).}
+    \label{fig:benchmarks}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{Live \texttt{Stim 1.16.0} spinful $6\times 6$ Hubbard Clifford-frame CNOT-ladder benchmark ($72$ spin-orbitals, $25{,}000$ shots/sector), reporting exact analytical first-order DEM coefficients $c_1 = c_{1,Z} + c_{1,X}$ together with separate $Z/X$ sector rates at $p=5\times 10^{-4}$ (full $p\in\{10^{-4}, 5\times 10^{-4}, 10^{-3}\}$ and exact $95\%$ CIs in \texttt{verified\_d2\_results.json}).}
+\label{tab:trotter}
+\scriptsize
+\begin{tabular}{lccccccc}
+\toprule
+Spinful $6\times 6$ Code & $N_q$ ($r$) & CNOTs & Exact $c_1$ ($c_{1,Z} / c_{1,X}$) & $p_{L,Z}@5\times 10^{-4}$ & $p_{L,X}@5\times 10^{-4}$ & $p_{L,\mathrm{union}}$ (Acc) & $p_{L,\mathrm{union}}@10^{-3}$ \\
+\midrule
+GSE Torus (baseline) & 144 (2.000) & 2,072 & 375.1 (188.4 / 186.7) & .0911 & .0920 & .1831 (31.9\%) & .3652 (10.2\%) \\
+\textbf{PACF BW $2\times 3$} & \textbf{114 (1.583)} & \textbf{1,998} & \textbf{270.7 (127.7 / 143.0)} & \textbf{.0585} & \textbf{.0670} & \textbf{.1254 (33.7\%)} & \textbf{.2699 (11.4\%)} \\
+\textbf{PACF BW $3\times 3$} & \textbf{112 (1.556)} & \textbf{1,940} & \textbf{285.2 (134.3 / 151.0)} & \textbf{.0613} & \textbf{.0791} & \textbf{.1404 (35.1\%)} & \textbf{.3036 (12.4\%)} \\
+\midrule
+Open GSE (canonical) & 144 (2.000) & 1,720 & 523.3 (251.3 / 272.0) & .1201 & .1333 & .2534 (41.9\%) & .4555 (17.8\%) \\
+\textbf{Open PACF $2\times 3$} & \textbf{108 (1.500)} & \textbf{1,592} & \textbf{249.1 (117.6 / 131.5)} & \textbf{.0614} & \textbf{.0687} & \textbf{.1301 (42.2\%)} & \textbf{.2597 (17.8\%)} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Why $2\times 3$ Patches Beat $3\times 3$ Patches Despite More CNOTs (Intra-Patch Hook Mechanism).}
+A striking feature of Table~\ref{tab:trotter} is that PACF BW $2\times 3$ ($1{,}998$ CNOTs, $114$ qubits) consistently achieves a lower logical error rate than PACF BW $3\times 3$ ($1{,}940$ CNOTs, $112$ qubits) across every noise point, reflected exactly in their deterministic DEM first-order coefficients $c_1(2\times 3) = 270.7 < c_1(3\times 3) = 285.2 < c_1(\mathrm{GSE}) = 375.1$. Decomposing $c_1$ term-by-term over the Hamiltonian reveals the exact algebraic cause:
+\begin{itemize}
+    \item On an \emph{internal weight-$3$ hopping edge} $(u,v) \subset P_b$, both vertices share the same ancilla $a_b$; consequently, an intermediate two-qubit hook $Z_u Z_v = \bar{V}_u \bar{V}_v$ created by a single CNOT fault inside the ladder commutes with $S_{X,b}$ and all white plaquettes, escaping detection ($0.581\text{--}0.625\,p$ undetectable logical error per term).
+    \item On a \emph{cross-boundary weight-$5$ hopping edge} ($u\in P_1, v\in P_2$), the same hook $Z_u Z_v$ anticommutes with \emph{both} $S_{X,1}$ and $S_{X,2}$ and is $100\%$ detected ($0.367\text{--}0.387\,p$ per term---$38\%$ lower per-term undetectable fault rate!).
+\end{itemize}
+Increasing patch area from $2\times 3$ to $3\times 3$ converts $12$ boundary weight-$5$ hopping terms into internal weight-$3$ terms, reducing raw CNOT count by $58$ while increasing undetectable intra-patch logical hooks by $\Delta c_1 = +14.5$. Thus, optimal patch geometry in early-FTQC simulations must balance raw gate count against intra-patch weight-$2$ logical degeneracy.
+
+\subsection{Idle-Noise Sensitivity & Exact Non-Clifford Continuous Evolution}
+\label{sec:nonclifford}
+Because bilayer PACF patch checks reach weights $13$ ($2\times 3$) and $19$ ($3\times 3$) versus GSE's weight $8$, we explicitly test two critical hardware-realism questions in Table~\ref{tab:idle_nc}:
+\begin{enumerate}
+    \item \emph{Extraction Idle Noise ($p_{\mathrm{idle}} = p/10$ per $w_{S,\max}$ depth layer):} Penalizing every data qubit by $w_{S,\max}$ layers of idle depolarizing noise during syndrome extraction narrows PACF's acceptance margin over GSE ($30.8\%\text{--}31.2\%$ vs.\ $30.3\%$ at $p=5\times 10^{-4}$), yet PACF BW $2\times 3$ ($p_{L,\mathrm{union}}=0.1423$) and BW $3\times 3$ ($0.1485$) still outperform GSE ($0.1824$) on both error rate and acceptance.
+    \item \emph{True Continuous Non-Clifford Evolution $e^{-i\theta H}$:} Using an exact \texttt{complex128} statevector simulator (\texttt{src/non\_clifford\_dimer.py}) on a $2$-site spinful Hubbard dimer ($4$ spin-orbitals, $\theta_t = 0.37\text{ rad}$, $\theta_U = 0.53\text{ rad}$, $\theta_V = 0.21\text{ rad}$, physical $R_Z(2\theta)$ rotations and noisy syndrome post-selection), Spin-Shared Bilayer PACF ($[[6,4,2]]$, $1.500$ q/so, $w(U)=2$, $32$ CNOTs) achieves $1.50\times\text{--}3.28\times$ lower true post-selected state infidelity $1 - |\langle \psi_{\mathrm{ideal}} | \psi_{\mathrm{noisy}} \rangle|^2$ than Bilayer GSE ($[[8,4,2]]$, $2.000$ q/so, $w(U)=4$, $52$ CNOTs) at every noise point ($p \in [10^{-4}, 2\times 10^{-3}]$), confirming that the Clifford-frame advantage carries over to genuine non-Clifford dynamics.
+\end{enumerate}
+
 \begin{table}[t]
 \centering
-\caption{Live \texttt{Stim 1.16.0} spinful $6\times 6$ 2D Hubbard Trotter benchmark ($72$ spin-orbitals, $25{,}000$ shots/sector $= 50{,}000$ shots/pt, post-selected $p_L$ and mean acceptance \%). Bilayer PACF dominates GSE across all 4 metrics simultaneously.}
-\label{tab:trotter}
+\caption{(Top) Idle-noise sensitivity audit on $6\times 6$ Torus at $p=5\times 10^{-4}$ ($p_{\mathrm{idle}}=p/10$ per $w_{S,\max}$ extraction layer, $15{,}000$ shots/sector). (Bottom) Exact \texttt{complex128} statevector continuous non-Clifford Hubbard dimer ($\theta_t=0.37$, $\theta_U=0.53$ rad, $3{,}000$ shots/pt, true state infidelity $1-F$).}
+\label{tab:idle_nc}
 \scriptsize
 \begin{tabular}{lcccc}
 \toprule
-Spinful $6\times 6$ Code & CNOTs & $p=10^{-4}$ & $p=5\times 10^{-4}$ & $p=10^{-3}$ \\
+\multicolumn{5}{l}{\textbf{A. $6\times 6$ Idle-Noise Sensitivity ($p=5\times 10^{-4}$, $p_{\mathrm{idle}}=p/10$ / layer)}} \\
 \midrule
-GSE Torus (144q) & 2,072 & .0375 (79.6\%) & .1831 (31.9\%) & .3652 (10.2\%) \\
-\textbf{PACF BW $2\times 3$ (114q)} & \textbf{1,998} & \textbf{.0276 (80.0\%)} & \textbf{.1254 (33.7\%)} & \textbf{.2699 (11.4\%)} \\
-\textbf{PACF BW $3\times 3$ (112q)} & \textbf{1,940} & \textbf{.0295 (81.0\%)} & \textbf{.1404 (35.1\%)} & \textbf{.3036 (12.4\%)} \\
+Architecture & $w_{S,\max}$ & $p_{L,Z}$ / $p_{L,X}$ & $p_{L,\mathrm{union}}$ & Acc \\
 \midrule
-Open GSE (144q) & 1,720 & .0524 (84.1\%) & .2534 (41.9\%) & .4555 (17.8\%) \\
-\textbf{Open PACF (108q)} & \textbf{1,592} & \textbf{.0269 (83.9\%)} & \textbf{.1301 (42.2\%)} & \textbf{.2597 (17.8\%)} \\
+GSE Torus & 8 & .0932 / .0892 & .1824 & 30.3\% \\
+\textbf{PACF BW $2\times 3$} & 13 & \textbf{.0687 / .0735} & \textbf{.1423} & \textbf{30.8\%} \\
+\textbf{PACF BW $3\times 3$} & 19 & \textbf{.0706 / .0779} & \textbf{.1485} & \textbf{31.2\%} \\
+\midrule
+\multicolumn{5}{l}{\textbf{B. Exact Non-Clifford $e^{-i\theta H}$ Dimer (True State Infidelity $1-F$)}} \\
+\midrule
+Dimer Code ($N_q$, CNOT) & $p=10^{-4}$ & $p=5\times 10^{-4}$ & $p=10^{-3}$ & $p=2\times 10^{-3}$ \\
+\midrule
+GSE $[[8,4,2]]$ (8q, 52) & .00066 (99.8\%) & .00427 (97.6\%) & .00585 (95.3\%) & .01582 (90.8\%) \\
+\textbf{PACF $[[6,4,2]]$ (6q, 32)} & \textbf{.00033 (99.9\%)} & \textbf{.00130 (98.3\%)} & \textbf{.00390 (97.3\%)} & \textbf{.00954 (94.4\%)} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-In quantum memory + syndrome extraction ($50{,}000$ shots/sector $= 100{,}000$ shots/pt), $6\times 6$ PACF BW $3\times 3$ achieves exact $0/0$ DEM hooks ($d_{\mathrm{circ}} = 2$), $0$ logical failures across all $84{,}520$ accepted shots at $p = 5\times 10^{-4}$ (exact one-sided $95\%$ Clopper--Pearson upper bound $p_L \le 3.54\times 10^{-5}$ pooled, or $\le 7.09\times 10^{-5}$ per logical sector), and $71.4\%$ shot acceptance at $p = 10^{-3}$ versus GSE's $61.1\%$.
-
 \section{Methodological Scope \& Hardware Notes}
 \label{sec:scope}
-To ensure strict scientific transparency, three caveats apply to the $d=2$ benchmarks above:
+To ensure strict scientific transparency, four caveats apply to our $d=2$ results:
 \begin{enumerate}
-    \item \emph{Open-boundary GSE baseline:} Open GSE is retained at its canonical $2.000$ q/so bulk density with all $25$ interior plaquettes per spin plane. Even if boundary vertices were pruned to single qubits in open GSE, the bulk qubit density remains $2.000$ q/so with $w(U)=4$, whereas Open Planar PACF achieves $1.500$ q/so with $w(U)=2$.
-    \item \emph{Continuous Trotter $O(p)$ floor:} While memory + syndrome extraction achieves exact $d_{\mathrm{circ}}=2$ ($O(p^2)$), unflagged continuous Pauli-rotation ladders $\exp(-i\theta P_L)$ suffer a single-fault logical $Z_{\mathrm{pivot}}$ error on the rotation pivot in both GSE and PACF (captured in our Clifford-frame CNOT-ladder proxy); PACF nevertheless lowers post-selected Trotter $p_L$ by $1.20\times\text{--}1.95\times$ by halving Hubbard-$U$ CNOTs and reducing syndrome-extraction gates.
-    \item \emph{Bilayer connectivity:} Spin-shared bilayer patches ($w(U)=2$) couple corresponding $\uparrow/\downarrow$ patches to a shared ancilla. This maps naturally onto reconfigurable neutral-atom arrays or 3D flip-chip couplers; single-layer nearest-neighbor superconducting grids require interleaved dual-rail routing or local SWAP networks.
+    \item \emph{Open-boundary GSE baseline:} Open GSE is retained at its canonical $2.000$ q/so bulk density with all $25$ interior plaquettes per spin plane. Even with boundary pruning, GSE's bulk density remains $2.000$ q/so ($w(U)=4$), whereas Open Planar PACF approaches $1.583$ q/so ($2\times 3$) or $1.556$ q/so ($3\times 3$) with $w(U)=2$.
+    \item \emph{Stabilizer weight \& connectivity trade-off:} Spin-shared bilayer patches ($w(U)=2$) incur higher check weights ($13$ for $2\times 3$, $19$ for $3\times 3$) than GSE ($8$) and couple corresponding $\uparrow/\downarrow$ patches to a shared ancilla. This maps naturally onto reconfigurable neutral-atom arrays or 3D flip-chip couplers; planar single-layer superconducting grids require dual-rail routing or SWAP networks whose overhead must be benchmarked against target device layouts.
+    \item \emph{Clifford-frame proxy vs.\ full non-Clifford lattices:} On $6\times 6$ ($108\text{--}144$ qubits), \texttt{Stim} simulates Pauli fault propagation through the exact CNOT ladders rather than continuous $R_Z(\theta)$ rotations; our exact \texttt{complex128} statevector dimer verification confirms that the advantage carries directly to continuous non-Clifford evolution $e^{-i\theta H}$, while large-scale non-Clifford fidelity remains an open simulation challenge.
+    \item \emph{Continuous Trotter $O(p)$ floor:} While memory + syndrome extraction achieves exact $d_{\mathrm{circ}}=2$ ($O(p^2)$), unflagged continuous rotation ladders suffer $O(p)$ single-fault logical errors in both GSE and PACF; PACF reduces the first-order coefficient $c_1$ by $1.32\times\text{--}2.10\times$.
 \end{enumerate}
 
 \section{Discussion and Outlook}
 \label{sec:outlook}
 
-PACF demonstrates that the Derby--Klassen compact lattice can be upgraded to exact circuit-level error detection ($d_{\mathrm{circ}} = 2$) while strictly dominating GSE in physical qubit count, Hubbard-$U$ interaction weight, two-qubit gate count, post-selection acceptance, and logical error rate---both on periodic tori ($1.556$ q/so) and on open planar hardware chips without wraparound links ($1.500$ q/so).
+PACF demonstrates that co-designing spin-shared $X$-parity protection with the Derby--Klassen lattice upgrades compact fermionic mappings to exact circuit-level error detection ($d_{\mathrm{circ}} = 2$, zero flags) while preserving weight-$2$ on-site Hubbard-$U$ interactions and outperforming GSE across physical qubits, gate counts, first-order error coefficients $c_1$, idle-noise-adjusted error rates, and exact continuous non-Clifford dimer fidelity.
 
-Several open questions naturally follow from this work for the broader fermionic quantum simulation community:
+Several open research directions follow naturally:
 \begin{itemize}
-    \item \textbf{Hardware-Native Compilation \& Multi-Trotter Depth:} Compiling bilayer and single-layer PACF schedules onto specific neutral-atom zoned shuttling architectures and heavy-hex superconducting topologies, and benchmarking deep multi-layer Trotter evolution ($T \ge 10$) under realistic device-specific noise models.
-    \item \textbf{Extension to Higher Code Distances ($d \ge 3$):} Investigating whether parity-augmented compact lattices can bridge the gap between $d=2$ error-detecting schemes and the higher-overhead $d \ge 3$ encodings of Refs.~\cite{Simkovic2024,Xu2024,Algaba2025,BrownHeitritter2026}, while keeping stabilizer weights and circuit-level hook errors tractable.
-    \item \textbf{Fault-Tolerant Rotation Synthesis:} Combining compact fermionic encodings with fault-tolerant synthesis of continuous Pauli rotations to suppress the residual $O(p)$ pivot-hook error during active Hamiltonian evolution.
+    \item \textbf{Hardware-Native Compilation \& Routing:} Compiling bilayer PACF ($2\times 3$ and $3\times 3$) onto neutral-atom zoned shuttling architectures and heavy-hex superconducting layouts with explicit SWAP routing and multi-layer Trotter depth ($T \ge 10$).
+    \item \textbf{Patch Geometry Optimization:} Exploiting the intra-patch hook mechanism identified in Sec.~\ref{sec:benchmarks} to optimize patch shapes jointly for $c_1$, stabilizer weight, and hardware degree.
+    \item \textbf{Higher Code Distances ($d \ge 3$) \& Fault-Tolerant Rotations:} Extending compact parity-augmented constructions toward $d \ge 3$ active error correction (bridging the gap to Refs.~\cite{Simkovic2024,Xu2024,Algaba2025,BrownHeitritter2026}) and combining them with fault-tolerant rotation synthesis to eliminate the residual $O(p)$ Trotter floor.
 \end{itemize}
 
 \section*{Data and Code Availability}
-The complete verification suite, all circuit generators, and raw benchmark outputs (\texttt{results/verified\_d2\_results.json}) are openly available in \texttt{fermion-parity-qec} at \url{https://github.com/JVCSampaio/fermion-parity-qec}.
+The complete verification suite, non-Clifford statevector dimer benchmark, all circuit generators, and raw benchmark outputs (\texttt{results/verified\_d2\_results.json}) are openly available in \texttt{fermion-parity-qec} at \url{https://github.com/JVCSampaio/fermion-parity-qec}.
 
 \bibliographystyle{quantum}
 \bibliography{references}

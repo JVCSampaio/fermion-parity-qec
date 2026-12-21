@@ -2,15 +2,98 @@
 Live Stim 1.16.0 Circuit-Level Verification & Benchmarks for PACF (d = 2) vs GSE:
   1. Face-Bracketed Zero-Hook Scheduling (Theorems A & B): guarantees 0/0 weight-1
      undetectable logical hooks in Stim's DetectorErrorModel (d_circ = 2, zero flag qubits!)
-  2. Live Stim 1.16.0 Memory + Zero-Hook Syndrome Extraction (O(p^2) scaling certification)
-  3. Live Stim 1.16.0 Spinful 2D Fermi-Hubbard Trotter + Noisy Syndrome Extraction
-     (exact CNOT ladder hook propagation under SI1000-style circuit noise)
+  2. Exact Zero-Dependency Clopper-Pearson 95% CIs + Separate Z/X Sector Error Reporting
+  3. Exact Analytical First-Order DEM Coefficient c1 (p_L(p) = c1 * p + O(p^2))
+  4. Live Stim 1.16.0 Memory + Zero-Hook Syndrome Extraction & Spinful 2D Hubbard
+     Clifford-Frame CNOT-Ladder Benchmarks (with optional idle-noise sensitivity p_idle >= 0)
 """
 
 from __future__ import annotations
+import math
 import numpy as np
 import stim
 from symplectic_core import in_rowspace_gf2, extract_complete_logical_pair, pauli_weight
+
+
+def _betacf(a: float, b: float, x: float) -> float:
+    """Lentz's continued fraction for regularized incomplete beta I_x(a, b)."""
+    fpmin = 1e-30
+    qab, qap, qam = a + b, a + 1.0, a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    if abs(d) < fpmin:
+        d = fpmin
+    d = 1.0 / d
+    h = d
+    for m in range(1, 200):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        if abs(d) < fpmin:
+            d = fpmin
+        c = 1.0 + aa / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < fpmin:
+            d = fpmin
+        c = 1.0 + aa / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < 1e-12:
+            break
+    return h
+
+
+def _betainc(a: float, b: float, x: float) -> float:
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    bt = math.exp(
+        math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+        + a * math.log(x) + b * math.log(1.0 - x)
+    )
+    if x < (a + 1.0) / (a + b + 2.0):
+        return bt * _betacf(a, b, x) / a
+    return 1.0 - bt * _betacf(b, a, 1.0 - x) / b
+
+
+def clopper_pearson_ci(k: int, n: int, alpha: float = 0.05) -> tuple[float, float]:
+    """Exact two-sided (1 - alpha) Clopper-Pearson confidence interval for k / n."""
+    if n <= 0:
+        return (0.0, 1.0)
+    if k <= 0:
+        lo = 0.0
+    else:
+        a, b = float(k), float(n - k + 1)
+        l, r = 0.0, 1.0
+        for _ in range(52):
+            mid = 0.5 * (l + r)
+            if _betainc(a, b, mid) < alpha / 2.0:
+                l = mid
+            else:
+                r = mid
+        lo = 0.5 * (l + r)
+    if k >= n:
+        hi = 1.0
+    else:
+        a, b = float(k + 1), float(n - k)
+        l, r = 0.0, 1.0
+        for _ in range(52):
+            mid = 0.5 * (l + r)
+            if _betainc(a, b, mid) < 1.0 - alpha / 2.0:
+                l = mid
+            else:
+                r = mid
+        hi = 0.5 * (l + r)
+    return (lo, hi)
 
 
 def mpp_targets_from_vec(n_q: int, v: np.ndarray) -> list:
@@ -115,6 +198,21 @@ def count_weight1_undetectable_dem_errors(circ: stim.Circuit) -> int:
     return cnt
 
 
+def compute_exact_first_order_c1(circ: stim.Circuit, p_probe: float = 1e-4) -> tuple[float, int]:
+    """Compute exact analytical first-order undetectable logical error coefficient c1 = sum(p_e) / p."""
+    dem = circ.detector_error_model(decompose_errors=False)
+    p_sum = 0.0
+    cnt = 0
+    for inst in dem.flattened():
+        if inst.type != "error":
+            continue
+        targs = inst.targets_copy()
+        if (not any(t.is_relative_detector_id() for t in targs)) and any(t.is_logical_observable_id() for t in targs):
+            p_sum += float(inst.args_copy()[0])
+            cnt += 1
+    return round(p_sum / p_probe, 2), cnt
+
+
 def build_scheduled_memory_circuit(
     n_q: int,
     S_loc: list[np.ndarray],
@@ -197,7 +295,7 @@ def benchmark_zero_hook_memory(
     p_list: list[float],
     n_shots: int = 50000,
 ) -> dict:
-    """Certify 0/0 DEM hooks and live Stim O(p^2) post-selected memory scaling."""
+    """Certify 0/0 DEM hooks and live Stim O(p^2) post-selected memory scaling with exact CIs."""
     S_ind, L_Z, L_X = extract_complete_logical_pair(n_q, np.array(S_all, dtype=np.uint8))
 
     for L_obs in (L_Z, L_X):
@@ -221,12 +319,24 @@ def benchmark_zero_hook_memory(
             acc = ~np.any(dets, axis=1)
             na = int(np.sum(acc))
             nf = int(np.sum(np.any(obs[acc], axis=1)))
-            secs.append((na / n_shots, (nf / na) if na > 0 else 1.0, nf, na))
+            rate = (nf / na) if na > 0 else 1.0
+            ci = clopper_pearson_ci(nf, na)
+            secs.append((na / n_shots, rate, nf, na, ci))
+        p_union = secs[0][1] + secs[1][1]
         points[f"{p:.0e}"] = {
-            "p_L": round(secs[0][1] + secs[1][1], 6),
-            "acc_pct": round(50.0 * (secs[0][0] + secs[1][0]), 2),
+            "p_L": round(p_union, 6),
+            "p_L_union": round(p_union, 6),
+            "p_L_Z": round(secs[0][1], 6),
+            "ci95_Z": [round(secs[0][4][0], 6), round(secs[0][4][1], 6)],
             "fails_Z": secs[0][2],
+            "accepted_Z": secs[0][3],
+            "acc_Z_pct": round(100.0 * secs[0][0], 2),
+            "p_L_X": round(secs[1][1], 6),
+            "ci95_X": [round(secs[1][4][0], 6), round(secs[1][4][1], 6)],
             "fails_X": secs[1][2],
+            "accepted_X": secs[1][3],
+            "acc_X_pct": round(100.0 * secs[1][0], 2),
+            "acc_pct": round(50.0 * (secs[0][0] + secs[1][0]), 2),
             "shots_per_sector": n_shots,
         }
 
@@ -250,11 +360,14 @@ def build_stim_spinful_hubbard_trotter(
     L_obs: list[np.ndarray],
     p: float,
     schedules: list[list[tuple[int, int, int]]] | None = None,
+    p_idle_per_layer: float = 0.0,
 ) -> tuple[stim.Circuit, int, int]:
     """
-    Exact Stim 1.16.0 circuit for 1 full Trotter layer of the spinful 2D Fermi-Hubbard model
-    (all hopping strings + all density terms V + all on-site Hubbard-U terms V_up * V_dn)
-    followed by noisy syndrome extraction of all local stabilizers S_loc.
+    Exact Stim 1.16.0 Clifford-frame CNOT-ladder fault-propagation circuit for 1 full Trotter
+    layer of the spinful 2D Fermi-Hubbard model (hopping + density + on-site Hubbard-U) followed
+    by noisy syndrome extraction of all local stabilizers S_loc.
+    When `p_idle_per_layer > 0`, applies idle depolarizing noise scaled by the maximum stabilizer
+    extraction depth `max_w_S` to all data qubits during the syndrome-extraction round.
     """
     c = stim.Circuit()
     p1 = p / 10.0
@@ -322,6 +435,12 @@ def build_stim_spinful_hubbard_trotter(
                 if p > 0:
                     c.append("DEPOLARIZE1", [q], p1)
 
+    # Optional idle-noise model proportional to parallel stabilizer extraction depth (max_w_S)
+    if p > 0 and p_idle_per_layer > 0:
+        max_w_s = max(pauli_weight(s) for s in S_loc)
+        p_idle_round = min(0.75, 1.0 - (1.0 - p_idle_per_layer) ** max_w_s)
+        c.append("DEPOLARIZE1", list(range(n_q)), p_idle_round)
+
     n_cs = 0
     for si, sl in enumerate(S_loc):
         c.append("R", [anc])
@@ -377,17 +496,28 @@ def benchmark_spinful_hubbard(
     S_loc: list[np.ndarray],
     S_all: list[np.ndarray],
     p_list: list[float],
-    n_shots: int = 20000,
+    n_shots: int = 25000,
     schedules: list[list[tuple[int, int, int]]] | None = None,
+    idle_ratio: float = 0.0,
 ) -> dict:
     S_ind, L_Z, L_X = extract_complete_logical_pair(n_q, np.array(S_all, dtype=np.uint8))
     n_ct = n_cs = 0
     for L_obs in (L_Z, L_X):
         c0, n_ct, n_cs = build_stim_spinful_hubbard_trotter(
-            n_q, V, E, spin_pairs, S_loc, S_ind, L_obs, 0.0, schedules
+            n_q, V, E, spin_pairs, S_loc, S_ind, L_obs, 0.0, schedules, 0.0
         )
         d0, o0 = c0.compile_detector_sampler().sample(shots=32, separate_observables=True)
         assert not np.any(d0) and not np.any(o0), f"{label}: Trotter determinism failed"
+
+    # Compute exact analytical first-order DEM coefficient c1 = c1_Z + c1_X
+    c_ref_z, _, _ = build_stim_spinful_hubbard_trotter(
+        n_q, V, E, spin_pairs, S_loc, S_ind, L_Z, 1e-4, schedules, idle_ratio * 1e-4
+    )
+    c_ref_x, _, _ = build_stim_spinful_hubbard_trotter(
+        n_q, V, E, spin_pairs, S_loc, S_ind, L_X, 1e-4, schedules, idle_ratio * 1e-4
+    )
+    c1_z, nz_m = compute_exact_first_order_c1(c_ref_z, 1e-4)
+    c1_x, nx_m = compute_exact_first_order_c1(c_ref_x, 1e-4)
 
     w_U = int(round(float(np.mean([pauli_weight(V[u] ^ V[d]) for u, d in spin_pairs]))))
     points = {}
@@ -395,7 +525,7 @@ def benchmark_spinful_hubbard(
         secs = []
         for idx_s, L_obs in enumerate((L_Z, L_X)):
             cp, _, _ = build_stim_spinful_hubbard_trotter(
-                n_q, V, E, spin_pairs, S_loc, S_ind, L_obs, p, schedules
+                n_q, V, E, spin_pairs, S_loc, S_ind, L_obs, p, schedules, idle_ratio * p
             )
             dets, obs = cp.compile_detector_sampler(seed=2026 + idx_s).sample(
                 shots=n_shots, separate_observables=True
@@ -403,9 +533,23 @@ def benchmark_spinful_hubbard(
             acc = ~np.any(dets, axis=1)
             na = int(np.sum(acc))
             nf = int(np.sum(np.any(obs[acc], axis=1)))
-            secs.append((na / n_shots, (nf / na) if na > 0 else 1.0))
+            rate = (nf / na) if na > 0 else 1.0
+            ci = clopper_pearson_ci(nf, na)
+            secs.append((na / n_shots, rate, nf, na, ci))
+        p_union = secs[0][1] + secs[1][1]
         points[f"{p:.0e}"] = {
-            "p_L": round(secs[0][1] + secs[1][1], 5),
+            "p_L": round(p_union, 5),
+            "p_L_union": round(p_union, 5),
+            "p_L_Z": round(secs[0][1], 5),
+            "ci95_Z": [round(secs[0][4][0], 5), round(secs[0][4][1], 5)],
+            "fails_Z": secs[0][2],
+            "accepted_Z": secs[0][3],
+            "acc_Z_pct": round(100.0 * secs[0][0], 2),
+            "p_L_X": round(secs[1][1], 5),
+            "ci95_X": [round(secs[1][4][0], 5), round(secs[1][4][1], 5)],
+            "fails_X": secs[1][2],
+            "accepted_X": secs[1][3],
+            "acc_X_pct": round(100.0 * secs[1][0], 2),
             "acc_pct": round(50.0 * (secs[0][0] + secs[1][0]), 2),
         }
 
@@ -415,9 +559,16 @@ def benchmark_spinful_hubbard(
         "n_qubits": int(n_q),
         "q_per_so": round(n_q / n_modes, 4),
         "w_U": w_U,
+        "max_w_S": int(max(pauli_weight(s) for s in S_loc)),
         "cnot_trotter": int(n_ct),
         "cnot_syndrome": int(n_cs),
         "cnot_total": int(n_ct + n_cs),
+        "idle_ratio": float(idle_ratio),
+        "c1_Z": c1_z,
+        "c1_X": c1_x,
+        "c1_union": round(c1_z + c1_x, 2),
+        "w1_mechs_Z": nz_m,
+        "w1_mechs_X": nx_m,
         "shots_per_sector": n_shots,
         "points": points,
     }

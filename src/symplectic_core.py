@@ -282,15 +282,20 @@ def verify_fermionic_algebra_and_d2(
     s_w = [pauli_weight(s) for s in S_loc]
 
     d_certified = 1
+    has_w2_logical = False
     if len(escaped) == 0:
-        # 100% 1Q detection -> d >= 2. Check if any weight-2 nontrivial logical exists -> d == 2 exact.
+        # 100% 1Q detection -> d >= 2. Verify an explicit weight-2 nontrivial logical witness -> d == 2 exact.
         w2_candidates = [v for v in V if pauli_weight(v) == 2]
         if spin_pairs:
             w2_candidates.extend(
                 [V[u] ^ V[d] for u, d in spin_pairs if pauli_weight(V[u] ^ V[d]) == 2]
             )
         has_w2_logical = any(not in_rowspace_gf2(S_all_mat, op) for op in w2_candidates)
-        d_certified = 2 if has_w2_logical else 2
+        if not has_w2_logical:
+            raise AssertionError(
+                f"{name}: d >= 2 established (100% 1Q detection), but no weight-2 nontrivial logical witness found."
+            )
+        d_certified = 2
 
     return {
         "name": name,
@@ -307,5 +312,6 @@ def verify_fermionic_algebra_and_d2(
         "max_w_S_local": int(np.max(s_w)),
         "det_1q_pct": round(det_1q_pct, 3),
         "escaped_1q": escaped,
+        "w2_logical_witness_found": bool(has_w2_logical),
         "d_exact": d_certified,
     }
