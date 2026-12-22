@@ -1,6 +1,8 @@
-# Parity-Augmented Compact Fermionic (PACF) Codes
+# PACF — Compact fermionic encodings with local quantum error detection
 
-**Sub-1.60 Qubit/Spin-Orbital, 100% 2D-Local, $d = 2$ Error-Detecting Fermion-to-Qubit Encodings with Weight-2 Hubbard-$U$ Interactions and Zero-Hook ($d_{\text{circ}} = 2$) Syndrome Extraction**
+Parity-Augmented Compact Fermionic (PACF) codes map fermions on a two-dimensional lattice to qubits. The distance-two encodings support local syndrome extraction and weight-two Hubbard interactions. The examples below report qubits per spin-orbital and test which circuit faults can go undetected.
+
+[Reproduction instructions](#reproducibility) · [Software citation](CITATION.cff)
 
 [![Verify PACF d=2 Suite](https://github.com/JVCSampaio/fermion-parity-qec/actions/workflows/verify.yml/badge.svg)](https://github.com/JVCSampaio/fermion-parity-qec/actions/workflows/verify.yml)
 [![Verified in Stim 1.16.0](https://img.shields.io/badge/Stim-1.16.0%20Verified-brightgreen)](#reproducibility)
