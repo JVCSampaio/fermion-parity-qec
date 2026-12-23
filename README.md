@@ -7,10 +7,22 @@ Parity-Augmented Compact Fermionic (PACF) codes map fermions on a two-dimensiona
 [![Verify PACF d=2 Suite](https://github.com/JVCSampaio/fermion-parity-qec/actions/workflows/verify.yml/badge.svg)](https://github.com/JVCSampaio/fermion-parity-qec/actions/workflows/verify.yml)
 [![Verified in Stim 1.16.0](https://img.shields.io/badge/Stim-1.16.0%20Verified-brightgreen)](#reproducibility)
 [![Distance](https://img.shields.io/badge/Code%20Distance-d%20%3D%202%20(Exact)-blue)](#1-exact-algebraic--distance-certifications)
-[![Circuit Distance](https://img.shields.io/badge/Circuit%20Distance-d__circ%20%3D%202%20(0%20Flags)-blueviolet)](#2-zero-hook-syndrome-extraction-d_circ--2-zero-flag-qubits)
+[![Circuit Distance](https://img.shields.io/badge/Circuit%20Distance-d__circ%20%3D%202%20(0%20Flags)-blueviolet)](#extraction)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
----
+## From fermions to fault detection
+
+```mermaid
+flowchart TD
+    A["Fermionic modes on a 2D lattice"] --> B["Map modes to qubits and add local parity checks"]
+    B --> C["Algebraic test"]
+    B --> D["Circuit test"]
+    C --> E["Find the lowest-weight undetected logical operator"]
+    D --> F["Simulate noisy syndrome extraction in Stim"]
+    F --> G["Compare detector events with logical changes"]
+```
+
+A weight-two logical operator and a pair of circuit faults describe different failure mechanisms. The [algebraic checks](#1-exact-algebraic--distance-certifications) count qubit errors. The [extraction tests](#extraction) count faults in a specific circuit.
 
 ## Executive Summary
 
@@ -58,6 +70,8 @@ Every encoding below is verified over $\mathbb{F}_2^{2N}$ for all Majorana antic
 > **Note on Open Planar finite-size scaling & $w_{S,\max}$:** On an open $L\times L$ chip with $2\times 3$ patches, pruning boundary faces yields finite-size density $r = 1.5000$ at $L=6$ ($108/72$), $1.5208$ at $L=12$ ($438/288$), and $1.5370$ at $L=18$ ($996/648$), approaching the bulk asymptotic limit $r_\infty = \frac{3}{2} + \frac{1}{12} = \frac{19}{12} \approx 1.5833$ (still $-20.8\%$ vs. GSE's $2.000$). Pruning boundary faces introduces one outer boundary loop stabilizer of weight $O(L)$ ($7$ at $L=6$, $22$ at $L=12$); retaining boundary face qubits keeps all stabilizer weights $O(1)$ with the same $r_\infty$.
 
 ---
+
+<a id="extraction"></a>
 
 ## 2. Complete Zero-Hook Syndrome Extraction ($d_{\text{circ}} = 2$, Zero Flag Qubits)
 
